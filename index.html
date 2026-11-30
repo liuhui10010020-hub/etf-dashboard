@@ -240,9 +240,9 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
   }
 })();
 </script>
-<script src="quote-integrity.js?v=20261130-morning"></script>
-<script src="history-integrity.js?v=20261130-morning"></script>
-<script src="extended-quotes.js?v=20261130-morning"></script>
+<script src="quote-integrity.js?v=20261130-close"></script>
+<script src="history-integrity.js?v=20261130-close"></script>
+<script src="extended-quotes.js?v=20261130-close"></script>
 <script>
 window.onerror = function(msg, url, line, _col, _err) { console.error("Global JS Error:", msg, "at line", line); };
 /* global STATIC_HIST_DATA, echarts */
@@ -888,7 +888,11 @@ function renderChart(item, data) {
 
   const priceRows = data;
   const priceSeriesLabel = item.isUsStock ? '前复权收盘价' : '收盘价';
-  const observed = item.isUsStock ? [] : readIopvArchive(item);
+  // Daily IOPV points use the same verified closing window as the cards, not a later response.
+  const observed = item.isUsStock ? [] : readIopvArchive(item).filter(row => {
+    const minutes = Number(row[0].slice(11,13)) * 60 + Number(row[0].slice(14,16));
+    return minutes >= 900 && minutes <= 935;
+  });
   const priceMap = new Map(priceRows.map(row => [row[0], row]));
   const historicalPremiumMap = new Map(priceRows
     .filter(row => Number.isFinite(row[2]))
@@ -920,7 +924,7 @@ function renderChart(item, data) {
       axisPointer: { type: 'cross' },
       valueFormatter: (value) => (typeof value === 'number' ? value.toFixed(3) : value)
     },
-    legend: { data: item.isUsStock ? [priceSeriesLabel] : [priceSeriesLabel, '历史参考溢价率(%)', ...(observed.length ? ['每日最后实采IOPV溢价率(%)'] : [])], textStyle: { color: '#8b97a7' }, top: 0, right: 0 },
+    legend: { data: item.isUsStock ? [priceSeriesLabel] : [priceSeriesLabel, '历史参考溢价率(%)', ...(observed.length ? ['收盘实采IOPV溢价率(%)'] : [])], textStyle: { color: '#8b97a7' }, top: 0, right: 0 },
     grid: { left: 56, right: 96, top: 80, bottom: 64, containLabel: true },
     xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: '#1f2733' } },
       axisLabel: { color: '#8b97a7', hideOverlap: true, showMaxLabel: true,
@@ -984,7 +988,7 @@ function renderChart(item, data) {
         }
       },
       ...(observed.length ? [{
-        name: '每日最后实采IOPV溢价率(%)',
+        name: '收盘实采IOPV溢价率(%)',
         type: 'line',
         yAxisIndex: 1,
         data: iopvPrems,

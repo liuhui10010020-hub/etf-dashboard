@@ -14,6 +14,22 @@ const US_MARKET_HOLIDAYS = new Set([
   '2028-07-04','2028-09-04','2028-11-23','2028-12-25'
 ]);
 const US_EARLY_CLOSE_DATES = new Set(['2026-11-27','2026-12-24','2027-11-26','2028-07-03','2028-11-24']);
+// A-share closures for 2026: SSE annual notice (published 2025-12-22) and the CIIS trading calendar.
+// Weekend-adjusted "make-up" workdays are never exchange trading days, so weekday exclusion comes first.
+// http://www.ciis.com.hk/hongkong/sc/aboutus/transactioncalendar/index.shtml
+const CN_MARKET_HOLIDAYS = new Set([
+  '2026-01-01','2026-01-02','2026-02-16','2026-02-17','2026-02-18','2026-02-19',
+  '2026-02-20','2026-02-23','2026-04-06','2026-05-01','2026-05-04','2026-05-05',
+  '2026-06-19','2026-09-25','2026-10-01','2026-10-02','2026-10-05','2026-10-06','2026-10-07'
+]);
+function isChinaTradingDate(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return false;
+  const day = new Date(date + 'T12:00:00Z').getUTCDay();
+  if (!(day >= 1 && day <= 5)) return false;
+  // Only 2026 is enumerated; other years fall back to weekday-only and need an annual refresh.
+  if (!date.startsWith('2026-')) return true;
+  return !CN_MARKET_HOLIDAYS.has(date);
+}
 function isUsTradingDate(date) {
   const day = new Date(date + 'T12:00:00Z').getUTCDay();
   return day >= 1 && day <= 5 && !US_MARKET_HOLIDAYS.has(date);
@@ -46,9 +62,8 @@ function getBeijingNow(now = new Date()) {
 }
 function isChinaTradingTime(now = new Date()) {
   const bj = getBeijingNow(now);
-  const day = bj.getUTCDay();
   const minutes = bj.getUTCHours() * 60 + bj.getUTCMinutes();
-  return day !== 0 && day !== 6 &&
+  return isChinaTradingDate(bj.toISOString().slice(0, 10)) &&
     ((minutes >= 570 && minutes < 690) || (minutes >= 780 && minutes < 900));
 }
 function toNum(v) {
@@ -85,7 +100,8 @@ function getQuoteStamp(p, raw) {
   return '';
 }
 function isIopvCurrent(p, iopv, quoteTime, now = new Date()) {
-  if (p.isUsStock || !validPositive(iopv) || !quoteTime || quoteTime.slice(0,10) !== getMarketDate(p, now)) return false;
+  if (p.isUsStock || !validPositive(iopv) || !quoteTime || quoteTime.slice(0,10) !== getMarketDate(p, now) ||
+      !isChinaTradingDate(quoteTime.slice(0,10))) return false;
   const age = now.getTime() - Date.parse(quoteTime.replace(' ', 'T') + '+08:00');
   if (!Number.isFinite(age) || age < -120000) return false;
   if (isChinaTradingTime(now)) return age <= 180000;
@@ -111,7 +127,18 @@ function createQuoteCandidate(p, raw, source, now = new Date()) {
   let stale = suspended || missingPrice || source === 'kline_fallback';
   let sessionState = 'live';
   if (!p.isUsStock) {
-    stale = stale || noTrades || !quoteTime || quoteDate !== getMarketDate(p, now);
+    stale = stale || noTrades || !quoteTime || quoteDate !== getMarketDate(p, now) || !isChinaTradingDate(quoteDate);
+    if (quoteTime) {
+      const closeMinutes = getSessionCloseMinutes(p, quoteDate);
+      const quoteMinutes = Number(quoteTime.slice(11,13)) * 60 + Number(quoteTime.slice(14,16));
+      sessionState = quoteMinutes >= closeMinutes ? 'closed' : 'live';
+      // After 15:00 a same-day intraday tick is no longer current; only the closing print may stay fresh.
+      const bj = getBeijingNow(now);
+      const bjMinutes = bj.getUTCHours() * 60 + bj.getUTCMinutes();
+      if (bjMinutes >= closeMinutes && quoteDate === getMarketDate(p, now)) {
+        stale = stale || !(quoteMinutes >= closeMinutes);
+      }
+    }
     if (isChinaTradingTime(now) && quoteDate) {
       const age = now.getTime() - Date.parse(quoteTime.replace(' ', 'T') + '+08:00');
       stale = stale || quoteDate !== getMarketDate(p, now) || !Number.isFinite(age) || age > 180000 || age < -120000;
@@ -168,10 +195,17 @@ function quoteNote(p, d) {
   const time = d.quoteTime ? (d.quoteTime.length === 10 ? ` · ${d.quoteTime}（源仅提供日期）` :
     ` · ${d.quoteTime}${p.isUsStock ? ' 美东' : ' 北京时间'}`) : ' · 源时间未提供';
   if (d.stale) {
-    const label = d.noTrades || d.missingPrice ? '昨收兜底 · 暂无有效成交' : '历史报价参考 · 行情待更新';
+    const label = d.noTrades || d.missingPrice ? '昨收兜底 · 暂无有效成交'
+      : (d.sessionState === 'live' ? '盘中旧报价 · 已非实时（仅历史参考）' : '历史报价参考 · 行情待更新');
     return label + time;
   }
-  return (p.isUsStock ? (d.sessionState === 'closed' ? 'QQQM最近常规收盘（非实时成交）' : '美股自身行情（接口时间）') : (p.navIsCloseIopv ? '收盘报价（接口响应时间）' : '有效报价')) + time;
+  if (p.isUsStock) return (d.sessionState === 'closed' ? 'QQQM最近常规收盘（非实时成交）' : '美股自身行情（接口时间）') + time;
+  // A-share close: the 15:00 print is a completed session, never a real-time quote.
+  if (d.sessionState === 'closed') {
+    return (p.navIsCloseIopv ? '当日收盘报价 · 收盘IOPV口径（接口响应时间，非实时成交）'
+      : '当日收盘报价（接口响应时间，非实时成交）') + time;
+  }
+  return (p.navIsCloseIopv ? '收盘报价（接口响应时间）' : '有效报价') + time;
 }
 
 // Public helpers used by index.html's classic scripts.
