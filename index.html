@@ -153,10 +153,10 @@
   <div class="note">
     <strong>数据说明：</strong>
     ① <b>现价 / 涨跌幅</b>：东方财富 push2 与腾讯财经双源校验时间及有效性，择新报价，源时间在卡片标注；A股交易时段 9:30–11:30、13:00–15:00，每30秒刷新。QQQM 使用美东时间标注最新报价。<br>
-    ② <b>实时估值(IOPV)</b>：采用腾讯财经 IOPV 字段；该字段不提供独立估值时间，卡片标注同行情响应的时间。停牌时该时间是接口响应时间，不是成交时间；即使IOPV有效，停牌参考价计算的溢价仍标为“参考溢价率”，不代表可成交价格。停牌期间当日 IOPV 仍在实时更新时，用该 IOPV 计算参考溢价率（标注“停牌·实时IOPV”），仅当 IOPV 非当日或已超时才回退带日期的已公布净值。收盘后使用当日实采IOPV计算并明确标注“收盘溢价率”；缺少当日实采时才使用带日期的已公布净值参考值，不冒充盘中实时估值。<br>
+    ② <b>实时估值(IOPV)</b>：采用腾讯财经 IOPV 字段；该字段不提供独立估值时间，卡片标注同行情响应的时间。停牌时该时间是接口响应时间，不是成交时间；即使IOPV有效，停牌参考价计算的溢价仍标为“参考溢价率”，不代表可成交价格。停牌期间只将采集到的 IOPV 用作参考（标注“实采IOPV参考，估值时点未提供”），不以响应时间认证为实时估值；非当日或超时则回退带日期的已公布净值。收盘后使用当日实采IOPV计算并明确标注“收盘溢价率”；缺少当日实采时才使用带日期的已公布净值参考值，不冒充盘中实时估值。<br>
     ③ <b>实时溢价率</b> = 有效现价 / 实时IOPV − 1；任一输入非实时则标为“参考溢价率”。<b>持仓盈亏</b> = 现价×份额−买入金额；表内折算成本 = 买入金额/份额，原始记录成交价保留在单元格提示中；<b>加权买入溢价率</b>使用原始买入溢价率按买入金额加权，不随今日IOPV变化。<br>
     ④ 无有效成交、报价超时或接口失败时显式标注参考状态；今开 / 最高 / 最低缺失保留“未提供”，不填0，也不捏造为最新价。汇总中如含参考报价，会标注“含参考报价估算”；缺任一持仓价则不显示不完整的总盈亏。<br>
-    ⑤ <b>图表口径</b>：蓝线只显示已完成交易日的收盘价，日期与缓存来源明确标注；黄线为历史收盘价相对东方财富已公布基金净值计算的<b>历史参考溢价率</b>，若QDII净值尚未披露，则沿用最近一期已公布净值作参考并在来源中标注，覆盖完整历史区间但不冒充实时IOPV；紫色点线仅记录已核验实采及当前浏览器实采的有效报价与实时IOPV溢价，不补造未采集日期。QQQM 是美国上市ETF，仅作为对比展示，不套用A股QDII的IOPV溢价口径。<br>
+    ⑤ <b>图表口径</b>：蓝线只显示已完成交易日的收盘价，日期与缓存来源明确标注；黄线为历史收盘价相对东方财富基金净值的<b>历史参考溢价率</b>：优先匹配T日估值净值，未披露日沿用前一期；估值日期并非公布时点，该曲线是事后参考、不表示盘中已知或实时IOPV。紫色点线仅记录已核验实采及当前浏览器实采的有效报价与实时IOPV溢价，不补造未采集日期。QQQM 是美国上市ETF，仅作为对比展示，不套用A股QDII的IOPV溢价口径。<br>
     ⑥ 仅供参考，不构成投资建议。来源：东方财富 push2.eastmoney.com、腾讯财经 qt.gtimg.cn / web.ifzq.gtimg.cn。
   </div>
 </div>
@@ -240,9 +240,9 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
   }
 })();
 </script>
-<script src="quote-integrity.js?v=20261127-close"></script>
-<script src="history-integrity.js?v=20261127-close"></script>
-<script src="extended-quotes.js?v=20261127-close"></script>
+<script src="quote-integrity.js?v=20261130-morning"></script>
+<script src="history-integrity.js?v=20261130-morning"></script>
+<script src="extended-quotes.js?v=20261130-morning"></script>
 <script>
 window.onerror = function(msg, url, line, _col, _err) { console.error("Global JS Error:", msg, "at line", line); };
 /* global STATIC_HIST_DATA, echarts */
@@ -297,22 +297,23 @@ PORTFOLIO.forEach(p=>{
   }
 });
 
-// Published NAV verified from Eastmoney pingzhongdata on 2026-11-27 (latest disclosure 2026-11-25).
-// Preserve prior disclosure dates for as-of history; a new NAV must not backfill an old date.
+// Published NAV verified from Eastmoney pingzhongdata on 2026-11-30 (latest disclosure 2026-11-26).
+// NAV valuation dates are historical references, not disclosure timestamps or real-time IOPV.
 const DATED_PUBLISHED_NAV_CACHE = {
-  '513390': [['2026-11-19',1.9900],['2026-11-20',1.8789],['2026-11-23',2.0069],['2026-11-24',1.9667],['2026-11-25',1.9536]],
-  '159655': [['2026-11-19',1.7421],['2026-11-20',1.6800],['2026-11-23',1.7569],['2026-11-24',1.7474],['2026-11-25',1.7454]],
-  '159501': [['2026-11-19',1.6655],['2026-11-20',1.5723],['2026-11-23',1.6796],['2026-11-24',1.6459],['2026-11-25',1.6349]]
+  '513390': [['2026-11-03',2.1151],['2026-11-04',2.1352],['2026-11-05',1.9991],['2026-11-06',2.0264],['2026-11-09',2.0956],['2026-11-10',2.0825],['2026-11-11',2.1306],['2026-11-12',2.1238],['2026-11-13',2.0974],['2026-11-16',2.0411],['2026-11-17',2.0261],['2026-11-18',2.0342],['2026-11-19',1.9900],['2026-11-20',1.8789],['2026-11-23',2.0069],['2026-11-24',1.9667],['2026-11-25',1.9536],['2026-11-26',1.9538]],
+  '159655': [['2026-11-03',1.8383],['2026-11-04',1.8698],['2026-11-05',1.7862],['2026-11-06',1.7920],['2026-11-09',1.8350],['2026-11-10',1.8265],['2026-11-11',1.8508],['2026-11-12',1.8438],['2026-11-13',1.8370],['2026-11-16',1.8015],['2026-11-17',1.7819],['2026-11-18',1.7779],['2026-11-19',1.7421],['2026-11-20',1.6800],['2026-11-23',1.7569],['2026-11-24',1.7474],['2026-11-25',1.7454],['2026-11-26',1.7422]],
+  '159501': [['2026-11-03',1.7704],['2026-11-04',1.7873],['2026-11-05',1.6732],['2026-11-06',1.6961],['2026-11-09',1.7541],['2026-11-10',1.7431],['2026-11-11',1.7835],['2026-11-12',1.7778],['2026-11-13',1.7555],['2026-11-16',1.7083],['2026-11-17',1.6958],['2026-11-18',1.7026],['2026-11-19',1.6655],['2026-11-20',1.5723],['2026-11-23',1.6796],['2026-11-24',1.6459],['2026-11-25',1.6349],['2026-11-26',1.6351]]
 };
 const PUBLISHED_NAV_CACHE = {
-  '513390': {date:'2026-11-25', nav:1.9536},
-  '159655': {date:'2026-11-25', nav:1.7454},
-  '159501': {date:'2026-11-25', nav:1.6349}
+  '513390': {date:'2026-11-26', nav:1.9538},
+  '159655': {date:'2026-11-26', nav:1.7422},
+  '159501': {date:'2026-11-26', nav:1.6351}
 };
 function getStaticPublishedNavRows(code){
   return DATED_PUBLISHED_NAV_CACHE[code] || [];
 }
 function getLatestStaticNavSnapshot(code){
+  if(code === 'QQQM') return null;
   if(PUBLISHED_NAV_CACHE[code]) return PUBLISHED_NAV_CACHE[code];
   if(typeof STATIC_HIST_DATA === 'undefined' || !Array.isArray(STATIC_HIST_DATA[code])) return null;
   for(let i = STATIC_HIST_DATA[code].length - 1; i >= 0; i -= 1){
@@ -360,7 +361,7 @@ function navTag(p){
   const isHaltIopv = !isLatest && !isCloseIopv && !!p.navIsHaltIopv;
   const color = (isLatest || isCloseIopv) ? 'var(--live)' : (isHaltIopv ? 'var(--gold)' : 'var(--txt3)');
   const label = isLatest ? '腾讯IOPV' : (isCloseIopv ? '收盘IOPV' :
-    (isHaltIopv ? '停牌·实时IOPV' : getFallbackNavLabel(p)));
+    (isHaltIopv ? '实采IOPV参考（估值时点未提供）' : getFallbackNavLabel(p)));
   return `${fmt(p.nav,4)} <span style="color:${color};font-size:10px" id="navd-${p.code}">${label}</span>`;
 }
 function updateNavDisplay(p){
@@ -489,12 +490,12 @@ function renderSummary(){
 /* ============ 应用实时数据 ============ */
 /* ============ 应用实时数据 ============ */
 let liveData = {};
-function applyLive(p, d){
+function applyLive(p, d, archive = true){
   if(!d || !d.valid){ return; }
 
   const reference = d.stale || !p.navIsLatest;
   liveData[p.code]={...d, price:d.f43, stale:d.stale};
-  recordCompletedClose(p, d);
+  if(archive) recordCompletedClose(p, d);
   const c = p.code;
   const navLabel = $(`#nvl-${c}`);
   if (navLabel) navLabel.textContent = p.navIsLatest ? '实时IOPV' :
@@ -513,6 +514,7 @@ function applyLive(p, d){
   }
   cgEl.classList.remove('skel');
 
+  if(p.isUsStock && d.sessionState === 'closed' && !d.stale) cgEl.textContent += ' · 最近常规收盘';
   const noteEl = $(`#qn-${c}`);
   if(noteEl){ noteEl.textContent = quoteNote(p, d); }
 
@@ -535,7 +537,7 @@ function applyLive(p, d){
       prEl.textContent=(prem>=0?'+':'')+pct(prem);
       prEl.className='v ' + (reference ? '' : 'live ') + cls(prem);
       prEl.title = d.stale ? (p.navIsHaltIopv
-          ? '停牌期间：现价停留在昨收、不可成交；溢价率 = 昨收 / 当日实时IOPV − 1，仅供参考'
+          ? '停牌期间：报价不可成交；参考溢价率 = 参考报价 / 实采IOPV − 1，源未提供独立估值时点，非实时溢价'
           : '报价或IOPV为参考数据，不代表可成交的实时溢价率') :
         (p.navIsLatest ? '现价 / 腾讯实时IOPV - 1' : (p.navIsCloseIopv
           ? '现价 / 当日收盘IOPV - 1（收盘复盘口径）'
@@ -547,8 +549,13 @@ function applyLive(p, d){
       pltEl.textContent=(prem*100).toFixed(2)+'%';
       pltEl.className=cls(prem);
     }
-    recordIopv(p, d);
-  } else if (p.isUsStock) {
+    if(archive) recordIopv(p, d);
+  } else if (!p.isUsStock) {
+    const prEl=$(`#pr-${c}`), pfEl=$(`#pf-${c}`), pltEl=$(`#plt-${c}`);
+    if(prEl){ prEl.textContent='--（无有效IOPV/净值参考）'; prEl.className='v flat'; }
+    if(pfEl) pfEl.style.width='0%';
+    if(pltEl){ pltEl.textContent='--'; pltEl.className='flat'; }
+  } else {
     const extPxEl = $(`#extpx-${c}`);
     const extCgEl = $(`#extcg-${c}`);
     if (extPxEl && extCgEl) {
@@ -734,8 +741,8 @@ function fetchAll(){
       p.navIsCloseIopv = false;
       p.navIsHaltIopv = false;
       p.navIsLatest = !badQuote && isIopvCurrent(p, iopv, quoteTime);
-      // 停牌/无成交时价格停留在昨收，但当日 IOPV 仍随标的实时更新：用它计算“参考溢价率”，
-      // 比回退到数日前已披露净值更接近真实溢价。仅接受当日 IOPV：盘中须新鲜，收盘后取当日最后一笔。
+      // 停牌/无成交仅保留实采 IOPV 参考；源不提供独立估值时点，不认证为实时。
+      // 当日与响应新鲜度只约束接口采集时点，不能证明估值本身实时更新。
       const haltIopv = !p.isUsStock && !p.navIsLatest && badQuote && sameDayIopv &&
         (afterClose ? quoteMinutes >= 900 : isIopvCurrent(p, iopv, quoteTime));
       if (p.navIsLatest) {
@@ -774,12 +781,10 @@ function fetchAll(){
       const txRaw = txData[p.code];
       const txQuote = createQuoteCandidate(p, txRaw, 'tencent');
       // Show a validated quote immediately; an unavailable second source must not delay it.
-      if (txQuote && txQuote.valid) applyLive(p, txQuote);
+      if (txQuote && txQuote.valid) applyLive(p, txQuote, false);
       emJsonp(p.secid, FIELDS, data => {
-        const emRaw = data && data.data;
-        // A newer response from another feed must not override a confirmed suspension.
-        const emQuote = createQuoteCandidate(p,
-          emRaw && txQuote && txQuote.suspended ? {...emRaw, status:'S'} : emRaw, 'eastmoney');
+        const emRaw = inheritCurrentHalt(p, data && data.data, txRaw);
+        const emQuote = createQuoteCandidate(p, emRaw, 'eastmoney');
         const quote = pickBestQuote(emQuote, txQuote);
         if(quote) {
           applyLive(p, quote);
@@ -843,9 +848,10 @@ function getStaticHistory(item) {
 }
 
 function renderStaticHistory(item) {
-  const fallback = combineHistory(item, []);
+  const fallback = buildHistoricalReferenceRows(combineHistory(item, []), getStaticPublishedNavRows(item.code));
   if (!fallback.length) return false;
-  item.historySource = item.historySource || '本地收盘缓存';
+  item.historySource = item.isUsStock ? 'QQQM自身历史缓存 / 腾讯常规收盘补齐11/27' :
+    '收盘缓存 / T日净值优先（未披露日沿用历史参考）';
   renderChart(item, fallback);
   return true;
 }

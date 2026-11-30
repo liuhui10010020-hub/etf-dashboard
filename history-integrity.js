@@ -14,16 +14,17 @@ function sanitizeHistory(item, raw, now = new Date()) {
     /^\d{4}-\d{2}-\d{2}$/.test(row[0]) && row[0] >= '2026-01-01' &&
     (row[0] < date || (row[0] === date && marketClosed)) &&
     (!item.isUsStock || isUsTradingDate(row[0])) && validPositive(Number(row[1])))
-    .map(row => [row[0], Number(row[1]), row[2] !== null && row[2] !== undefined && Number.isFinite(Number(row[2])) ? Number(row[2]) : null]);
+    .map(row => [row[0], Number(row[1]), item.isUsStock || item.code === 'QQQM' ? null :
+      (row[2] !== null && row[2] !== undefined && Number.isFinite(Number(row[2])) ? Number(row[2]) : null)]);
 }
 function combineHistory(item, rows, now = new Date()) {
   const latestCloses = {
     '513390': [['2026-11-05',2.410],['2026-11-06',2.332],['2026-11-09',2.325],['2026-11-10',2.409],['2026-11-11',2.442],['2026-11-12',2.424],['2026-11-13',2.435],['2026-11-16',2.380],['2026-11-17',2.351],['2026-11-18',2.369],['2026-11-19',2.384],['2026-11-20',2.273],['2026-11-23',2.241],['2026-11-24',2.321],['2026-11-25',2.231],['2026-11-26',2.271],['2026-11-27',2.344]],
     '159655': [['2026-11-05',1.998],['2026-11-06',1.936],['2026-11-09',1.949],['2026-11-10',1.995],['2026-11-11',2.001],['2026-11-12',1.999],['2026-11-13',2.004],['2026-11-16',1.970],['2026-11-17',1.937],['2026-11-18',1.941],['2026-11-19',1.941],['2026-11-20',1.854],['2026-11-23',1.845],['2026-11-24',1.898],['2026-11-25',1.854],['2026-11-26',1.873],['2026-11-27',1.926]],
     '159501': [['2026-11-05',2.132],['2026-11-06',2.069],['2026-11-09',2.055],['2026-11-10',2.110],['2026-11-11',2.123],['2026-11-12',2.107],['2026-11-13',2.107],['2026-11-16',2.070],['2026-11-17',2.047],['2026-11-18',2.048],['2026-11-19',2.056],['2026-11-20',1.966],['2026-11-23',1.939],['2026-11-24',2.013],['2026-11-25',1.939],['2026-11-26',1.964],['2026-11-27',2.019]],
-    // QQQM 11/25 close verified from Tencent US quote at 2026-11-25 16:00:02 America/New_York; no extended-hours prices.
-    'QQQM': [['2026-11-17',270.42],['2026-11-18',271.58],['2026-11-19',265.64],['2026-11-20',251.23],['2026-11-23',267.97],['2026-11-24',262.78],['2026-11-25',261.05]]
-  }; // Completed closes through 2026-11-27 A shares / 2026-11-25 US; not IOPV. A-share qt and K-line responses agree (one source, two response formats).
+    // QQQM 11/27 regular early close verified from its own Tencent US quote at 13:00:01 ET.
+    'QQQM': [['2026-11-17',270.42],['2026-11-18',271.58],['2026-11-19',265.64],['2026-11-20',251.23],['2026-11-23',267.97],['2026-11-24',262.78],['2026-11-25',261.05],['2026-11-27',268.05]]
+  }; // Completed closes through 2026-11-27; not IOPV. A-share qt and K-line responses agree (one source, two response formats).
   const map = new Map(sanitizeHistory(item, getStaticHistory(item), now).map(r => [r[0], r]));
   const mergeRow = row => {
     const old = map.get(row[0]);
@@ -48,7 +49,8 @@ function buildHistoricalReferenceRows(rows, officialNavRows = []) {
   let latestNav = null;
   let index = 0;
   return rows.map(row => {
-    // As-of matching handles sparse disclosures without applying a later NAV to earlier prices.
+    // Retrospective T-date NAV reference, not the publication time or a real-time IOPV.
+    // Missing valuation dates carry the preceding NAV; later valuation dates never backfill.
     while (index < navRows.length && navRows[index][0] <= row[0]) latestNav = navRows[index++][1];
     if (validPositive(latestNav)) return [row[0], row[1], (row[1] / latestNav - 1) * 100];
     return [row[0], row[1], row[2] ?? null];
@@ -109,7 +111,8 @@ function recordCompletedClose(item, quote, now = new Date()) {
   item.hasSampledClose = true;
   const container = document.getElementById('chart-' + item.code);
   const chart = container ? echarts.getInstanceByDom(container) : null;
-  if (chart) renderChart(item, buildHistoricalReferenceRows(rows, item.officialNavRows || []));
+  if (chart) renderChart(item, buildHistoricalReferenceRows(rows,
+    item.officialNavRows?.length ? item.officialNavRows : getStaticPublishedNavRows(item.code)));
   return true;
 }
 function readIopvArchive(item, now = new Date()) {
@@ -168,7 +171,7 @@ async function loadHistoryAndRender(item) {
   const rows = buildHistoricalReferenceRows(combineHistory(item, []), officialNavRows);
   const priceSource = item.hasSampledClose ? '已核验收盘缓存 / 行情实采' : '已核验收盘缓存';
   const navDate = officialNavRows.length ? officialNavRows.at(-1)[0] : '';
-  item.historySource = item.isUsStock ? 'QQQM自身前复权行情（Yahoo逐日核验） / ' + priceSource : priceSource +
+  item.historySource = item.isUsStock ? 'QQQM自身历史（Yahoo逐日核验至11/25、腾讯常规收盘补齐11/27） / ' + priceSource : priceSource +
     (navDate ? ` / 东财已公布净值截至${navDate}（未披露日沿用参考）` : ' / 历史参考溢价缓存');
   renderChart(item, rows);
 }

@@ -1,0 +1,13 @@
+{
+  "auditDate":"2026-11-30",
+  "quoteSource":"https://qt.gtimg.cn/q=sh513390,sz159655,sz159501,usQQQM",
+  "navSource":"https://fund.eastmoney.com/pingzhongdata/{code}.js",
+  "quotes":[
+    {"code":"513390","quoteTime":"2026-11-30 10:11:52","price":2.344,"previousClose":2.344,"status":"S","open":0,"high":0,"low":0,"volume":0,"sampledIopv":2.0041,"premium":"16.96","publishedNavDate":"2026-11-26","publishedNav":1.9538},
+    {"code":"159655","quoteTime":"2026-11-30 10:11:12","price":1.926,"previousClose":1.926,"status":"S","open":0,"high":0,"low":0,"volume":0,"sampledIopv":1.7684,"premium":"8.91","publishedNavDate":"2026-11-26","publishedNav":1.7422},
+    {"code":"159501","quoteTime":"2026-11-30 10:11:24","price":2.019,"previousClose":2.019,"status":"S","open":0,"high":0,"low":0,"volume":0,"sampledIopv":1.6772,"premium":"20.38","publishedNavDate":"2026-11-26","publishedNav":1.6351},
+    {"code":"QQQM","quoteTime":"2026-11-27 13:00:01","price":268.05,"previousClose":261.05,"open":265.91,"high":268.2,"low":262.22,"volume":3614001,"compareOnly":true,"sampledIopv":null}
+  ],
+  "iopvTimestampMeaning":"同行情接口响应时间，源未提供独立估值时间；停牌只作实采参考，不认证为实时IOPV",
+  "qqqmHistoryBasis":"11/27使用QQQM自身腾讯常规提前收盘报价补齐冷启动历史，未使用QQQ、代理缩放或盘后价"
+}

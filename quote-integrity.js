@@ -109,6 +109,7 @@ function createQuoteCandidate(p, raw, source, now = new Date()) {
     !validPositive(volume) && !validPositive(amount));
   const missingPrice = !validPositive(actual);
   let stale = suspended || missingPrice || source === 'kline_fallback';
+  let sessionState = 'live';
   if (!p.isUsStock) {
     stale = stale || noTrades || !quoteTime || quoteDate !== getMarketDate(p, now);
     if (isChinaTradingTime(now) && quoteDate) {
@@ -116,19 +117,38 @@ function createQuoteCandidate(p, raw, source, now = new Date()) {
       stale = stale || quoteDate !== getMarketDate(p, now) || !Number.isFinite(age) || age > 180000 || age < -120000;
     }
   } else {
-    // Use the last completed trading session: holidays and early closes are not weekend gaps.
-    const gap = (Date.parse(getMarketDate(p, now)) - Date.parse(quoteDate)) / 86400000;
+    // Completed-session quotes remain useful outside the session, but are never live quotes.
+    const marketStamp = getQuoteStamp(p, {f86:now.getTime() / 1000});
+    const marketDate = marketStamp.slice(0,10);
+    const minutes = Number(marketStamp.slice(11,13)) * 60 + Number(marketStamp.slice(14,16));
+    const openNow = isUsTradingDate(marketDate) && minutes >= 570 && minutes < getSessionCloseMinutes(p, marketDate);
+    const quoteMinutes = Number(quoteTime.slice(11,13)) * 60 + Number(quoteTime.slice(14,16));
+    sessionState = quoteMinutes >= getSessionCloseMinutes(p, quoteDate) ? 'closed' : 'live';
+    const gap = (Date.parse(marketDate) - Date.parse(quoteDate)) / 86400000;
     const latestAllowed = getQuoteStamp(p, {f86:(now.getTime() + 120000) / 1000});
     stale = stale || noTrades || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(quoteTime) ||
       !Number.isFinite(gap) || gap < 0 || gap > 5 || quoteTime > latestAllowed ||
-      !isUsTradingDate(quoteDate) || quoteDate < getExpectedUsCloseDate(now);
+      !isUsTradingDate(quoteDate) || quoteDate < getExpectedUsCloseDate(now) ||
+      (openNow && (quoteDate !== marketDate || sessionState === 'closed' ||
+        Date.parse(marketStamp.replace(' ', 'T') + 'Z') - Date.parse(quoteTime.replace(' ', 'T') + 'Z') > 180000));
   }
   const chg = validPositive(actual) && validPositive(pre) ? (actual / pre - 1) * 100 : null;
   const extPrice = toNum(raw.f71 ?? raw.extPrice);
   const extChg = validPositive(extPrice) && validPositive(price) ? (extPrice / price - 1) * 100 : null;
   return { f43: price, f60: pre, f46: open, f44: high, f45: low, f170: chg,
-    f47: volume, f48: amount, extPrice, extChg, source, stale, suspended, noTrades, missingPrice, quoteTime,
+    f47: volume, f48: amount, extPrice, extChg, source, stale, suspended, noTrades, missingPrice, quoteTime, sessionState,
     valid: validPositive(price), observedAt: now.getTime() };
+}
+function inheritCurrentHalt(p, raw, tx, now = new Date()) {
+  if(p.isUsStock || !raw || !tx || String(tx.status || '').trim().toUpperCase() !== 'S') return raw;
+  const txStamp = getQuoteStamp(p, tx);
+  const age = now.getTime() - Date.parse(txStamp.replace(' ', 'T') + '+08:00');
+  if(txStamp.slice(0,10) !== getMarketDate(p, now) || !Number.isFinite(age) || age < -120000 || age > 180000) return raw;
+  const emStamp = getQuoteStamp(p, raw);
+  const em = createQuoteCandidate(p, raw, 'eastmoney', now);
+  // A newer timestamp with valid trade evidence can demonstrate resumption.
+  if(emStamp > txStamp && em && !em.stale && !em.noTrades && !em.missingPrice) return raw;
+  return {...raw, status:'S', quoteTime:txStamp, f47:tx.f47, f48:tx.f48};
 }
 function pickBestQuote(...candidates) {
   const usable = candidates.filter(c => c && c.valid);
@@ -151,7 +171,7 @@ function quoteNote(p, d) {
     const label = d.noTrades || d.missingPrice ? '昨收兜底 · 暂无有效成交' : '历史报价参考 · 行情待更新';
     return label + time;
   }
-  return (p.isUsStock ? '美股自身行情（接口时间）' : (p.navIsCloseIopv ? '收盘报价（接口响应时间）' : '有效报价')) + time;
+  return (p.isUsStock ? (d.sessionState === 'closed' ? 'QQQM最近常规收盘（非实时成交）' : '美股自身行情（接口时间）') : (p.navIsCloseIopv ? '收盘报价（接口响应时间）' : '有效报价')) + time;
 }
 
 // Public helpers used by index.html's classic scripts.
