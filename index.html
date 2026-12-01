@@ -240,9 +240,9 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
   }
 })();
 </script>
-<script src="quote-integrity.js?v=20261201-morning"></script>
-<script src="history-integrity.js?v=20261201-morning"></script>
-<script src="extended-quotes.js?v=20261201-morning"></script>
+<script src="quote-integrity.js?v=20261201-close"></script>
+<script src="history-integrity.js?v=20261201-close"></script>
+<script src="extended-quotes.js?v=20261201-close"></script>
 <script>
 window.onerror = function(msg, url, line, _col, _err) { console.error("Global JS Error:", msg, "at line", line); };
 /* global STATIC_HIST_DATA, echarts */
@@ -637,7 +637,10 @@ function applySummary(){
     $('#s-pnl').className='val';
     $('#s-mkt').title = reference ? '含参考报价估算' : '完整有效行情市值';
     const mktSub = $('#s-mktsub');
-    if(mktSub) mktSub.textContent = refCount === 0 ? '实时现价 × 份额'
+    // A completed session print is a closing price, not a real-time quote.
+    const allClosed = held.every(p => liveData[p.code] && liveData[p.code].sessionState === 'closed');
+    const allLive = held.every(p => liveData[p.code] && liveData[p.code].sessionState === 'live');
+    if(mktSub) mktSub.textContent = refCount === 0 ? (allClosed ? '收盘价 × 份额' : (allLive ? '实时现价 × 份额' : '现价/收盘价 × 份额'))
       : (refCount === held.length ? '参考价 × 份额（无实时报价）'
       : `${held.length - refCount}只实时 + ${refCount}只参考价 × 份额`);
   } else {
