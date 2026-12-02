@@ -356,12 +356,13 @@ function getFallbackNavLabel(p){
   return '历史参考';
 }
 function navTag(p){
-  const isLatest = !!p.navIsLatest;
+  const isLunchIopv = !!p.navIsLunchIopv;
+  const isLatest = !!p.navIsLatest && !isLunchIopv;
   const isCloseIopv = !!p.navIsCloseIopv;
   const isHaltIopv = !isLatest && !isCloseIopv && !!p.navIsHaltIopv;
-  const color = (isLatest || isCloseIopv) ? 'var(--live)' : (isHaltIopv ? 'var(--gold)' : 'var(--txt3)');
-  const label = isLatest ? '腾讯IOPV' : (isCloseIopv ? '收盘IOPV' :
-    (isHaltIopv ? '实采IOPV参考（估值时点未提供）' : getFallbackNavLabel(p)));
+  const color = (isLatest || isCloseIopv) ? 'var(--live)' : ((isHaltIopv || isLunchIopv) ? 'var(--gold)' : 'var(--txt3)');
+  const label = isLunchIopv ? '午间实采IOPV参考（非实时）' : (isLatest ? '腾讯IOPV' : (isCloseIopv ? '收盘IOPV' :
+    (isHaltIopv ? '实采IOPV参考（估值时点未提供）' : getFallbackNavLabel(p))));
   return `${fmt(p.nav,4)} <span style="color:${color};font-size:10px" id="navd-${p.code}">${label}</span>`;
 }
 function updateNavDisplay(p){
@@ -493,13 +494,13 @@ let liveData = {};
 function applyLive(p, d, archive = true){
   if(!d || !d.valid){ return; }
 
-  const reference = d.stale || !p.navIsLatest;
+  const reference = d.stale || !p.navIsLatest || p.navIsLunchIopv;
   liveData[p.code]={...d, price:d.f43, stale:d.stale};
   if(archive) recordCompletedClose(p, d);
   const c = p.code;
   const navLabel = $(`#nvl-${c}`);
-  if (navLabel) navLabel.textContent = p.navIsLatest ? '实时IOPV' :
-    (p.navIsHaltIopv ? '实采IOPV（停牌参考）' : (p.navIsCloseIopv ? '收盘IOPV' : '已公布净值参考'));
+  if (navLabel) navLabel.textContent = p.navIsLunchIopv ? '午间实采IOPV参考' : (p.navIsLatest ? '实时IOPV' :
+    (p.navIsHaltIopv ? '实采IOPV（停牌参考）' : (p.navIsCloseIopv ? '收盘IOPV' : '已公布净值参考')));
   const pxEl=$(`#px-${c}`), cgEl=$(`#cg-${c}`);
   pxEl.textContent=fmt(d.f43,3); pxEl.classList.remove('skel');
   if(d.stale){
@@ -523,7 +524,7 @@ function applyLive(p, d, archive = true){
   $(`#hl-${c}`).textContent = d.stale ? `-- / --（${unavailable}）` : `${fmtMetric(d.f44,3)} / ${fmtMetric(d.f45,3)}`;
   const pcEl=$(`#pc-${c}`); if(pcEl) pcEl.textContent=fmt(d.f60,3);
 
-  const premLabel = d.stale ? '参考溢价率' : (p.navIsLatest ? '实时溢价率' : (p.navIsCloseIopv ? '收盘溢价率' : '参考溢价率'));
+  const premLabel = p.navIsLunchIopv ? '午间参考溢价率' : (d.stale ? '参考溢价率' : (p.navIsLatest ? '实时溢价率' : (p.navIsCloseIopv ? '收盘溢价率' : '参考溢价率')));
   const prLabelEl=$(`#prl-${c}`);
   if(prLabelEl) prLabelEl.textContent = premLabel;
   const premBarLabelEl=$(`#plb-${c}`);
@@ -536,12 +537,12 @@ function applyLive(p, d, archive = true){
     if(prEl) {
       prEl.textContent=(prem>=0?'+':'')+pct(prem);
       prEl.className='v ' + (reference ? '' : 'live ') + cls(prem);
-      prEl.title = d.stale ? (p.navIsHaltIopv
+      prEl.title = p.navIsLunchIopv ? '午间休市：最近成交价 / 最后实采IOPV − 1（非实时；源未提供独立估值时点）' : (d.stale ? (p.navIsHaltIopv
           ? '停牌期间：报价不可成交；参考溢价率 = 参考报价 / 实采IOPV − 1，源未提供独立估值时点，非实时溢价'
           : '报价或IOPV为参考数据，不代表可成交的实时溢价率') :
         (p.navIsLatest ? '现价 / 腾讯实时IOPV - 1' : (p.navIsCloseIopv
           ? '现价 / 当日收盘IOPV - 1（收盘复盘口径）'
-          : '参考报价 / 已公布历史净值 - 1（历史参考，非实时IOPV）'));
+          : '参考报价 / 已公布历史净值 - 1（历史参考，非实时IOPV）')));
     }
     const pfEl=$(`#pf-${c}`), pltEl=$(`#plt-${c}`);
     if(pfEl && pltEl) {
@@ -756,6 +757,8 @@ function fetchAll(){
       p.navIsCloseIopv = false;
       p.navIsHaltIopv = false;
       p.navIsLatest = !badQuote && isIopvCurrent(p, iopv, quoteTime);
+      const beijingMinutes = bj.getUTCHours() * 60 + bj.getUTCMinutes();
+      p.navIsLunchIopv = !p.isUsStock && p.navIsLatest && beijingMinutes >= 690 && beijingMinutes < 780;
       // 停牌/无成交仅保留实采 IOPV 参考；源不提供独立估值时点，不认证为实时。
       // 当日与响应新鲜度只约束接口采集时点，不能证明估值本身实时更新。
       const haltIopv = !p.isUsStock && !p.navIsLatest && badQuote && sameDayIopv &&

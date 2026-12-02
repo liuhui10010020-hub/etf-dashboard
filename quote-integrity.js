@@ -200,6 +200,7 @@ function quoteNote(p, d) {
     return label + time;
   }
   if (p.isUsStock) return (d.sessionState === 'closed' ? 'QQQM最近常规收盘（非实时成交）' : '美股自身行情（接口时间）') + time;
+  if (p.navIsLunchIopv) return '午间休市 · 最后实采IOPV参考（非实时，估值时点未提供）' + time;
   // A-share close: the 15:00 print is a completed session, never a real-time quote.
   if (d.sessionState === 'closed') {
     return (p.navIsCloseIopv ? '当日收盘报价 · 收盘IOPV口径（接口响应时间，非实时成交）'

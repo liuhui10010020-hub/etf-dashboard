@@ -80,8 +80,9 @@ for (const [code,price,count] of [['513390',2.38,209],['159655',1.97,209],['1595
 }
 assert.equal(run('combineHistory(us,[],new Date("2026-11-16T19:59:00Z")).at(-1)[0]'), '2026-11-13');
 const navCache = vm.runInContext('(' + html.match(/const PUBLISHED_NAV_CACHE = (\{[\s\S]*?\});/)[1] + ')', vm.createContext());
-for (const [code,nav12,nav13] of [['513390',2.1238,2.0974,1.9536],['159655',1.8438,1.837,1.7454],['159501',1.7778,1.7555,1.6349]]) {
-  // Latest verified valuation is 11/27; earlier values remain available as historical references.
+for (const [code,nav12,nav13,nav25] of [['513390',2.1238,2.0974,1.9536],['159655',1.8438,1.837,1.7454],['159501',1.7778,1.7555,1.6349]]) {
+  assert.equal(vm.runInNewContext('(' + html.match(/const DATED_PUBLISHED_NAV_CACHE = (\{[\s\S]*?\});/)[1] + ')')[code].find(r=>r[0]==='2026-11-25')[1],nav25);
+  // Latest verified valuation is 11/30; earlier dated values stay independently verified.
   assert.equal(navCache[code].date,'2026-11-30');
   const expectedNav30 = {'513390':2.0292,'159655':1.7798,'159501':1.6984};
   assert.equal(navCache[code].nav,expectedNav30[code]);
@@ -425,6 +426,7 @@ const c2='new Date("2026-12-02T07:12:00Z")';
 const hRun=expression=>vm.runInContext(expression,hu);
 assert.deepEqual(close1202.fixedTargets,['513390','159655','159501','QQQM']);
 fixedTime=Date.parse('2026-12-02T07:12:00Z');
+context.Date=class extends RealDate {constructor(...args){super(...(args.length?args:[fixedTime]));} static now(){return fixedTime;}};
 storage.clear();
 for(const q of close1202.quotes) {
   const us=q.code==='QQQM';
@@ -479,8 +481,27 @@ const mv1202=held1202.reduce((s,p)=>s+p.vol*close1202.quotes.find(q=>q.code===p.
 assert.equal(mv1202,close1202.holdings.marketValue);
 assert.equal(held1202.reduce((s,p)=>s+p.cost,0),close1202.holdings.cost);
 assert.equal(mv1202-close1202.holdings.cost,close1202.holdings.pnl);
+// Lunch retains sampled IOPV but never labels the frozen quote as real-time.
+fixedTime=Date.parse('2026-12-02T04:45:00Z');
+const lunchRaw={f43:2.375,f60:2.366,f46:2.390,f44:2.395,f45:2.369,f47:100,f48:237.5,iopv:2.0633,quoteTime:'2026-12-02 11:29:59'};
+const lunchSelected=JSON.parse(run(`JSON.stringify(selectNavForTest({code:"513390",isUsStock:false},{"513390":${JSON.stringify(lunchRaw)}}))`));
+assert.equal(lunchSelected.nav,2.0633);
+assert.equal(lunchSelected.navIsLunchIopv,true);
+assert.equal(lunchSelected.navIsCloseIopv,false);
+const lunchCandidate=JSON.parse(run(`JSON.stringify(createQuoteCandidate({code:"513390",isUsStock:false},${JSON.stringify(lunchRaw)},"tencent",new Date("2026-12-02T04:45:00Z")))`));
+hu.lunchItem={...lunchSelected,isCompare:true,trades:[]};
+hu.lunchQuote=lunchCandidate;
+hRun('applyLive(lunchItem,lunchQuote,false)');
+assert.equal(hEl('#nvl-513390').textContent,'午间实采IOPV参考');
+assert.equal(hEl('#prl-513390').textContent,'午间参考溢价率');
+assert.doesNotMatch(hEl('#pr-513390').className,/live/);
+assert.match(hEl('#pr-513390').title,/午间休市.*非实时/);
+assert.match(hEl('#qn-513390').textContent,/午间休市.*非实时/);
+vm.runInContext(html.slice(html.indexOf('function navTag('),html.indexOf('function updateNavDisplay(')),context);
+assert.match(run(`navTag(${JSON.stringify(lunchSelected)})`),/午间实采IOPV参考（非实时）/);
+context.Date=RealDate;
 storage.clear();
-console.log(`PASS: ${assertionCount} assertions; syntax, fixed targets, QQQM own closes through 12/01, A-share closes through 12/02, actual IOPV vs 11/30 published NAV, poisoned cache, no-trades OHLC, colors and holdings`);
+console.log(`PASS: ${assertionCount} assertions; syntax, fixed targets, QQQM own closes through 12/01, A-share closes through 12/02, actual IOPV vs 11/30 published NAV, poisoned cache, no-trades OHLC, lunch-reference labels, colors and holdings`);
 }).catch(error=>{console.error(error);process.exitCode=1;});
 
 // November 26 close: source-verified values survive a cold browser and polluted caches.
