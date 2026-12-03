@@ -240,9 +240,9 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
   }
 })();
 </script>
-<script src="quote-integrity.js?v=20261203-morning"></script>
-<script src="history-integrity.js?v=20261203-morning"></script>
-<script src="extended-quotes.js?v=20261203-morning"></script>
+<script src="quote-integrity.js?v=20261203-close"></script>
+<script src="history-integrity.js?v=20261203-close"></script>
+<script src="extended-quotes.js?v=20261203-close"></script>
 <script>
 window.onerror = function(msg, url, line, _col, _err) { console.error("Global JS Error:", msg, "at line", line); };
 /* global STATIC_HIST_DATA, echarts */
@@ -516,8 +516,16 @@ function applyLive(p, d, archive = true){
   if(noteEl){ noteEl.textContent = quoteNote(p, d); }
 
   const unavailable = d.suspended ? '停牌中' : (d.noTrades || d.missingPrice ? '无成交' : '参考报价');
-  $(`#op-${c}`).textContent = d.stale ? `--（${unavailable}）` : fmtMetric(d.f46,3);
-  $(`#hl-${c}`).textContent = d.stale ? `-- / --（${unavailable}）` : `${fmtMetric(d.f44,3)} / ${fmtMetric(d.f45,3)}`;
+  const opEl = $(`#op-${c}`);
+  const hlEl = $(`#hl-${c}`);
+  if (opEl) {
+    opEl.textContent = d.stale ? '--' : fmtMetric(d.f46, 3);
+    opEl.title = d.stale ? unavailable : '';
+  }
+  if (hlEl) {
+    hlEl.textContent = d.stale ? '-- / --' : `${fmtMetric(d.f44, 3)} / ${fmtMetric(d.f45, 3)}`;
+    hlEl.title = d.stale ? unavailable : '';
+  }
   const pcEl=$(`#pc-${c}`); if(pcEl) pcEl.textContent=fmt(d.f60,3);
 
   const premLabel = p.navIsLunchIopv ? '午间参考溢价率' : (d.stale ? '参考溢价率' : (p.navIsLatest ? '实时溢价率' : (p.navIsCloseIopv ? '收盘溢价率' : '参考溢价率')));

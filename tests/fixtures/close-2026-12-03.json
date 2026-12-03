@@ -1,0 +1,18 @@
+{
+  "auditDate": "2026-12-03",
+  "auditInstantBeijing": "2026-12-03 15:12:00",
+  "quoteSource": "https://qt.gtimg.cn/q=sh513390,sz159655,sz159501,usQQQM",
+  "closeCrosscheck": "腾讯 fqkline/usfqkline 日线（同一数据源的另一响应格式，非独立双源认证）",
+  "navSource": "https://fund.eastmoney.com/pingzhongdata/{code}.js",
+  "timestampMeaning": "行情接口响应时间；IOPV字段不提供独立估值时间；不是最后成交时间",
+  "fixedTargets": ["513390", "159655", "159501", "QQQM"],
+  "quotes": [
+    {"code":"513390","quoteTime":"2026-12-03 15:11:35","price":2.394,"previousClose":2.375,"open":2.390,"high":2.407,"low":2.384,"volume":486314,"iopv":2.0517,"premium":"16.68","publishedNavDate":"2026-12-01","publishedNav":2.0631},
+    {"code":"159655","quoteTime":"2026-12-03 15:11:30","price":1.954,"previousClose":1.930,"open":1.932,"high":1.970,"low":1.931,"volume":1130661,"iopv":1.7953,"premium":"8.84","publishedNavDate":"2026-12-01","publishedNav":1.7945},
+    {"code":"159501","quoteTime":"2026-12-03 15:10:57","price":2.049,"previousClose":2.036,"open":2.047,"high":2.055,"low":2.038,"volume":472073,"iopv":1.7173,"premium":"19.32","publishedNavDate":"2026-12-01","publishedNav":1.7269},
+    {"code":"QQQM","quoteTime":"2026-12-02 16:00:01","price":274.35,"previousClose":275.85,"open":273.99,"high":275.69,"low":272.61,"volume":3580748,"iopv":null,"premium":null,"compareOnly":true,"currency":"USD","extended":{"price":273.20,"time":"2026-12-02 20:01:00","tag":"after","pct":"-0.42"}}
+  ],
+  "expectedHistory": {"ashareRows": 222, "ashareLastDate": "2026-12-03", "usRows": 231, "usLastDate": "2026-12-02"},
+  "holdings": {"codes":["513390","159655"],"cost":650099,"shares":276600,"marketValue":629400.4,"pnl":-20698.599999999977},
+  "note": "三只A股ETF收盘溢价仅用当日实采IOPV；12/01已公布净值仅作历史参考。QQQM只对比，12/03美股尚未开盘，不虚构12/03收盘或IOPV。"
+}
