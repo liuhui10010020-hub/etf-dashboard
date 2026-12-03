@@ -1,0 +1,138 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const root = path.resolve(__dirname,'..');
+const html = fs.readFileSync(path.join(root,'index.html'),'utf8');
+const fixture = JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/morning-2026-12-03.json'),'utf8'));
+const checked = Date.parse(fixture.checkedAt);
+class FixedDate extends Date {
+  constructor(...args) { super(...(args.length ? args : [checked])); }
+  static now() { return checked; }
+}
+const storage = new Map();
+const timers = new Map();
+let timerId = 0;
+const logs = [];
+const ctx = vm.createContext({console:{log(){},warn(){},error(...args){logs.push(args);}},Date:FixedDate,Intl,Map,Set,
+  window:{},document:{getElementById:()=>null},fmt:(n,d)=>Number(n).toFixed(d),
+  setTimeout:(fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id),
+  localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k),
+    key:i=>Array.from(storage.keys())[i]??null,get length(){return storage.size;}}});
+const run = code => vm.runInContext(code,ctx);
+const json = code => JSON.parse(run(`JSON.stringify(${code})`));
+for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  if(/\bsrc=/.test(match[1])) continue;
+  new vm.Script(match[2]);
+  if(match[2].includes('const STATIC_HIST_DATA') || match[2].includes('const patch =')) run(match[2]);
+}
+for(const file of ['quote-integrity.js','history-integrity.js']) run(fs.readFileSync(path.join(root,file),'utf8'));
+ctx.getStaticHistory = item => json(`STATIC_HIST_DATA[${JSON.stringify(item.code)}] || []`);
+run(html.slice(html.indexOf('const PORTFOLIO ='),html.indexOf('/* ============ 工具')));
+assert.deepEqual(json('ETF_TARGET_CODES'),fixture.fixedTargets);
+assert.deepEqual(json('PORTFOLIO.map(p=>p.code)'),fixture.fixedTargets);
+assert.equal(run('PORTFOLIO.filter(p=>!p.isCompare).reduce((sum,p)=>sum+p.totalAmt,0)'),650099);
+assert.equal(run('PORTFOLIO.find(p=>p.code==="QQQM").totalVol'),0);
+assert.equal(run('PORTFOLIO.find(p=>p.code==="QQQM").isUsStock'),true);
+assert.equal(storage.size,0);
+for(const q of fixture.quotes) {
+  const item = `{code:"${q.code}",isUsStock:${q.code==='QQQM'}}`;
+  const rows = json(`combineHistory(${item},[])`);
+  assert.equal(rows.length,q.code==='QQQM'?fixture.expectedHistory.usRows:fixture.expectedHistory.ashareRows);
+  assert.equal(rows.at(-1)[0],fixture.expectedHistory.ashareLastDate);
+  assert.equal(new Set(rows.map(row=>row[0])).size,rows.length);
+  assert(rows.every(row=>row[1]>0));
+  if(q.code==='QQQM') {
+    assert.equal(rows.at(-1)[0],run('getExpectedUsCloseDate()'));
+    assert.equal(rows.at(-1)[1],q.price);
+    assert(rows.every(row=>row[2]===null));
+    assert.deepEqual(json('combineHistory({code:"QQQM"},[])'),rows);
+    assert.equal(run('getMarketDate({code:"QQQM"})'),'2026-12-02');
+    assert.equal(run('getSessionCloseMinutes({code:"QQQM"},"2026-11-27")'),780);
+    assert.equal(run('readIopvArchive({code:"QQQM"}).length'),0);
+    assert.equal(run('isIopvCurrent({code:"QQQM"},1,"2026-12-03 10:14:00")'),false);
+    storage.set('etf-closes-v1-QQQM','[["2026-12-02",999,99]]');
+    assert.deepEqual(json('combineHistory({code:"QQQM"},[["2026-12-02",888,88]])'),rows);
+    storage.clear();
+  } else {
+    const nav = fixture.publishedNav[q.code];
+    assert.deepEqual(json(`getLatestStaticNavSnapshot("${q.code}")`),nav);
+    const refs = json(`buildHistoricalReferenceRows(combineHistory(${item},[]),getStaticPublishedNavRows("${q.code}"))`);
+    assert(Math.abs(refs.at(-1)[2]-(rows.at(-1)[1]/nav.nav-1)*100)<1e-9);
+    assert.equal(run(`isIopvCurrent(${item},${nav.nav},"${nav.date}")`),false);
+    const raw = {f43:q.price,f60:q.previousClose,f46:q.open,f44:q.high,f45:q.low,f47:q.volume,status:q.status,quoteTime:q.quoteTime};
+    const quote = json(`createQuoteCandidate(${item},${JSON.stringify(raw)},"tencent")`);
+    assert.equal(quote.suspended,q.status==='S');
+    assert.equal(quote.stale,q.status==='S');
+    assert.equal(quote.noTrades,q.status==='S');
+    assert.equal(run(`recordCompletedClose(${item},${JSON.stringify(quote)})`),false);
+  }
+}
+// A missing summary cache must use dated NAV, never a NAV inferred from stale static ratios.
+run('delete PUBLISHED_NAV_CACHE["513390"]');
+assert.deepEqual(json('getLatestStaticNavSnapshot("513390")'),fixture.publishedNav['513390']);
+run('var savedDated=DATED_PUBLISHED_NAV_CACHE["513390"]; DATED_PUBLISHED_NAV_CACHE["513390"]=[]');
+assert.equal(run('getLatestStaticNavSnapshot("513390")'),null);
+run('DATED_PUBLISHED_NAV_CACHE["513390"]=savedDated');
+assert.equal(run('getLatestStaticNavSnapshot("QQQM")'),null);
+assert.equal(run('getLatestStaticNavSnapshot("159941")'),null);
+// Unproven legacy/corrupt local rows can never supply closing IOPV.
+storage.set('etf-iopv-v1-513390','[["2026-11-13 15:20:00",2.435,1.1111],["2026-11-13 15:21:00",2.435,1.1111,{"source":"tencent-iopv-v2"}]]');
+assert.equal(run('getArchivedCloseIopv({code:"513390"},"2026-11-13")'),null);
+storage.clear();
+// New browser observations carry explicit source and collection time, not merely a ratio.
+run('recordIopv({code:"513390",nav:2.0973,navIsCloseIopv:true,navFallbackDate:"2026-11-13 15:20:00"},{f43:2.435,quoteTime:"2026-11-13 15:20:00"},new Date("2026-11-13T07:21:00Z"))');
+const sampled = json('getArchivedCloseIopv({code:"513390"},"2026-11-13")');
+assert.deepEqual(sampled.slice(0,3),['2026-11-13 15:20:00',2.435,2.0973]);
+assert.equal(sampled[3].source,'tencent-iopv-v2');
+storage.clear();
+// The real Tencent US payload is parsed as QQQM (not QQQ), with its own OHLC and no IOPV.
+run(html.slice(html.indexOf('function fetchTencentQuotes('),html.indexOf('function fetchAll(')));
+ctx.document.createElement=()=>({remove(){}});
+ctx.document.head={appendChild:script=>{ctx.window.v_usQQQM=fixture.rawUsQQQM;script.onload();}};
+let parsed;
+ctx.capture = data => {parsed=data;};
+run('fetchTencentQuotes([{code:"QQQM",market:"US",isUsStock:true}],capture)');
+assert.equal(parsed.QQQM.f43,274.35);
+assert.equal(parsed.QQQM.f60,275.85);
+assert.equal(parsed.QQQM.f46,273.99);
+assert.equal(parsed.QQQM.f44,275.69);
+assert.equal(parsed.QQQM.f45,272.61);
+assert.equal(parsed.QQQM.iopv,null);
+assert.equal(parsed.QQQM.quoteTime,'2026-12-02 16:00:01');
+ctx.document.head={appendChild:script=>script.onload()};
+run('fetchTencentQuotes([{code:"QQQM",market:"US",isUsStock:true}],capture)');
+assert.deepEqual(JSON.parse(JSON.stringify(parsed)),{}); // Empty response must not reuse window.v_usQQQM.
+ctx.document.head={appendChild:script=>{ctx.window.v_usQQQM=fixture.rawUsQQQM.replace('QQQM.OQ','QQQ.OQ');script.onload();}};
+run('fetchTencentQuotes([{code:"QQQM",market:"US",isUsStock:true}],capture)');
+assert.deepEqual(JSON.parse(JSON.stringify(parsed)),{});
+assert.equal(timers.size,0);
+// Refresh errors must be counted in finally; they cannot latch fetching=true forever.
+run(html.slice(html.indexOf('function fetchAll('),html.indexOf('function parseTradeDate(')));
+const dom = new Map();
+ctx.$=selector=>{if(!dom.has(selector))dom.set(selector,{textContent:'',classList:{add(){}}});return dom.get(selector);};
+ctx.FIELDS='';ctx.fetching=false;ctx.liveData={};ctx.updateNavDisplay=()=>{};ctx.applySummary=()=>{};ctx.updateLiveStatus=()=>{};
+const normalized = Object.fromEntries(fixture.quotes.map(q=>[q.code,{f43:q.price,f60:q.previousClose,f46:q.open,f44:q.high,f45:q.low,f47:q.volume,status:q.status,quoteTime:q.quoteTime,iopv:q.iopv}]));
+ctx.fetchTencent=(_items,cb)=>cb(normalized);
+ctx.emJsonp=(_secid,_fields,cb)=>cb(null);
+ctx.fetchFallbackData=(_item,cb)=>cb(null);
+ctx.applyLive=(item,quote)=>{if(item.code==='159655')throw new Error('Injected render failure');ctx.liveData[item.code]=quote;};
+run('fetchAll()');
+assert.equal(ctx.fetching,false);
+assert.equal(timers.size,0);
+assert(logs.some(args=>String(args[0]).includes('Quote render failed')));
+let attempts=0;
+ctx.fetchTencent=()=>{attempts++;};
+run('fetchAll()');
+assert.equal(ctx.fetching,true);
+assert.equal(attempts,1);
+const stalled=Array.from(timers.values()).find(timer=>timer.ms===20000);
+assert(stalled);
+stalled.fn();timers.clear();
+assert.equal(ctx.fetching,false);
+assert.match(ctx.$('#liveTxt').textContent,/参考报价.*自动重试/);
+run('fetchAll()');
+assert.equal(attempts,2);
+timers.clear();
+console.log('PASS: morning cold-start, fixed targets, dated NAV, IOPV provenance, real parser, refresh recovery');

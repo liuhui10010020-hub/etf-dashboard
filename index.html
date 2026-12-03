@@ -240,9 +240,9 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
   }
 })();
 </script>
-<script src="quote-integrity.js?v=20261202-close"></script>
-<script src="history-integrity.js?v=20261202-close"></script>
-<script src="extended-quotes.js?v=20261202-close"></script>
+<script src="quote-integrity.js?v=20261203-morning"></script>
+<script src="history-integrity.js?v=20261203-morning"></script>
+<script src="extended-quotes.js?v=20261203-morning"></script>
 <script>
 window.onerror = function(msg, url, line, _col, _err) { console.error("Global JS Error:", msg, "at line", line); };
 /* global STATIC_HIST_DATA, echarts */
@@ -253,7 +253,7 @@ const PORTFOLIO = [
   {
     code:'513390', secid:'1.513390', name:'纳指100ETF博时', market:'SH', type:'np', cls:'np',
     isCompare:false,
-    nav:2.1752, // T-1 参考净值
+    nav:null, // Only explicitly dated published NAV or sampled IOPV may supply an estimate.
     trades:[
       {date:'9月24日', amt:150000, vol:59800, cost:2.506, prem:9.81},
       {date:'10月13日', amt:49500, vol:19500, cost:2.538, prem:9.97},
@@ -265,7 +265,7 @@ const PORTFOLIO = [
   {
     code:'159655', secid:'0.159655', name:'标普500ETF华夏', market:'SZ', type:'sp', cls:'sp',
     isCompare:false,
-    nav:1.8619,
+    nav:null,
     trades:[
       {date:'9月24日', amt:50000, vol:24500, cost:2.035, prem:8.07},
       {date:'10月15日', amt:100599, vol:50000, cost:2.012, prem:6.90},
@@ -274,7 +274,7 @@ const PORTFOLIO = [
   {
     code:'159501', secid:'0.159501', name:'嘉实纳指100ETF', market:'SZ', type:'np', cls:'cmp',
     isCompare:true,
-    nav:1.8208,
+    nav:null,
     trades:[]
   },
   {
@@ -297,34 +297,30 @@ PORTFOLIO.forEach(p=>{
   }
 });
 
-// Published NAV verified from Eastmoney pingzhongdata on 2026-12-02 (latest valuation date 2026-11-30).
+// Published NAV verified from Eastmoney pingzhongdata on 2026-12-03 (latest valuation date 2026-12-01).
 // NAV valuation dates are historical references, not disclosure timestamps or real-time IOPV.
 const DATED_PUBLISHED_NAV_CACHE = {
-  '513390': [['2026-11-03',2.1151],['2026-11-04',2.1352],['2026-11-05',1.9991],['2026-11-06',2.0264],['2026-11-09',2.0956],['2026-11-10',2.0825],['2026-11-11',2.1306],['2026-11-12',2.1238],['2026-11-13',2.0974],['2026-11-16',2.0411],['2026-11-17',2.0261],['2026-11-18',2.0342],['2026-11-19',1.9900],['2026-11-20',1.8789],['2026-11-23',2.0069],['2026-11-24',1.9667],['2026-11-25',1.9536],['2026-11-26',1.9538],['2026-11-27',2.0039],['2026-11-30',2.0292]],
-  '159655': [['2026-11-03',1.8383],['2026-11-04',1.8698],['2026-11-05',1.7862],['2026-11-06',1.7920],['2026-11-09',1.8350],['2026-11-10',1.8265],['2026-11-11',1.8508],['2026-11-12',1.8438],['2026-11-13',1.8370],['2026-11-16',1.8015],['2026-11-17',1.7819],['2026-11-18',1.7779],['2026-11-19',1.7421],['2026-11-20',1.6800],['2026-11-23',1.7569],['2026-11-24',1.7474],['2026-11-25',1.7454],['2026-11-26',1.7422],['2026-11-27',1.7685],['2026-11-30',1.7798]],
-  '159501': [['2026-11-03',1.7704],['2026-11-04',1.7873],['2026-11-05',1.6732],['2026-11-06',1.6961],['2026-11-09',1.7541],['2026-11-10',1.7431],['2026-11-11',1.7835],['2026-11-12',1.7778],['2026-11-13',1.7555],['2026-11-16',1.7083],['2026-11-17',1.6958],['2026-11-18',1.7026],['2026-11-19',1.6655],['2026-11-20',1.5723],['2026-11-23',1.6796],['2026-11-24',1.6459],['2026-11-25',1.6349],['2026-11-26',1.6351],['2026-11-27',1.6771],['2026-11-30',1.6984]]
+  '513390': [['2026-11-03',2.1151],['2026-11-04',2.1352],['2026-11-05',1.9991],['2026-11-06',2.0264],['2026-11-09',2.0956],['2026-11-10',2.0825],['2026-11-11',2.1306],['2026-11-12',2.1238],['2026-11-13',2.0974],['2026-11-16',2.0411],['2026-11-17',2.0261],['2026-11-18',2.0342],['2026-11-19',1.9900],['2026-11-20',1.8789],['2026-11-23',2.0069],['2026-11-24',1.9667],['2026-11-25',1.9536],['2026-11-26',1.9538],['2026-11-27',2.0039],['2026-11-30',2.0292],['2026-12-01',2.0631]],
+  '159655': [['2026-11-03',1.8383],['2026-11-04',1.8698],['2026-11-05',1.7862],['2026-11-06',1.7920],['2026-11-09',1.8350],['2026-11-10',1.8265],['2026-11-11',1.8508],['2026-11-12',1.8438],['2026-11-13',1.8370],['2026-11-16',1.8015],['2026-11-17',1.7819],['2026-11-18',1.7779],['2026-11-19',1.7421],['2026-11-20',1.6800],['2026-11-23',1.7569],['2026-11-24',1.7474],['2026-11-25',1.7454],['2026-11-26',1.7422],['2026-11-27',1.7685],['2026-11-30',1.7798],['2026-12-01',1.7945]],
+  '159501': [['2026-11-03',1.7704],['2026-11-04',1.7873],['2026-11-05',1.6732],['2026-11-06',1.6961],['2026-11-09',1.7541],['2026-11-10',1.7431],['2026-11-11',1.7835],['2026-11-12',1.7778],['2026-11-13',1.7555],['2026-11-16',1.7083],['2026-11-17',1.6958],['2026-11-18',1.7026],['2026-11-19',1.6655],['2026-11-20',1.5723],['2026-11-23',1.6796],['2026-11-24',1.6459],['2026-11-25',1.6349],['2026-11-26',1.6351],['2026-11-27',1.6771],['2026-11-30',1.6984],['2026-12-01',1.7269]]
 };
 const PUBLISHED_NAV_CACHE = {
-  '513390': {date:'2026-11-30', nav:2.0292},
-  '159655': {date:'2026-11-30', nav:1.7798},
-  '159501': {date:'2026-11-30', nav:1.6984}
+  '513390': {date:'2026-12-01', nav:2.0631},
+  '159655': {date:'2026-12-01', nav:1.7945},
+  '159501': {date:'2026-12-01', nav:1.7269}
 };
 function getStaticPublishedNavRows(code){
   return DATED_PUBLISHED_NAV_CACHE[code] || [];
 }
 function getLatestStaticNavSnapshot(code){
-  if(code === 'QQQM') return null;
-  if(PUBLISHED_NAV_CACHE[code]) return PUBLISHED_NAV_CACHE[code];
-  if(typeof STATIC_HIST_DATA === 'undefined' || !Array.isArray(STATIC_HIST_DATA[code])) return null;
-  for(let i = STATIC_HIST_DATA[code].length - 1; i >= 0; i -= 1){
-    const row = STATIC_HIST_DATA[code][i];
-    if(!Array.isArray(row) || row.length < 3) continue;
-    const [date, close, prem] = row;
-    if(!date || close === null || prem === null || isNaN(close) || isNaN(prem) || Number(prem) <= -99.9) continue;
-    const nav = Number(close) / (1 + Number(prem) / 100);
-    if(isFinite(nav) && nav > 0) return { date, nav };
-  }
-  return null;
+  if(code === 'QQQM' || !ETF_TARGET_CODES.includes(code)) return null;
+  // Never infer a NAV date from a price/premium ratio: its denominator may be T-1.
+  const dated = getStaticPublishedNavRows(code).filter(row =>
+    /^\d{4}-\d{2}-\d{2}$/.test(row[0]) && validPositive(row[1]))
+    .slice().sort((a,b) => a[0].localeCompare(b[0])).at(-1);
+  if(dated) return {date:dated[0], nav:dated[1]};
+  const cached = PUBLISHED_NAV_CACHE[code];
+  return cached && /^\d{4}-\d{2}-\d{2}$/.test(cached.date) && validPositive(cached.nav) ? cached : null;
 }
 
 PORTFOLIO.forEach(p=>{
@@ -698,6 +694,8 @@ function fetchFallbackData(p, cb) {
 function fetchTencentQuotes(items, cb) {
   if(!items.length) return cb({});
   const codes = items.map(p => (p.market==='SH'?'sh':p.market==='SZ'?'sz':'us') + p.code).join(',');
+  // JSONP globals belong to this request only; an empty response must not reuse a previous tick.
+  items.forEach(p => { delete window['v_' + (p.market==='SH'?'sh':p.market==='SZ'?'sz':'us') + p.code]; });
   const script = document.createElement('script');
   script.src = 'https://qt.gtimg.cn/q=' + codes + '&_=' + Date.now();
   let done = false;
@@ -711,7 +709,7 @@ function fetchTencentQuotes(items, cb) {
       let v = window['v_' + symbol];
       if(v) {
         let pts = v.split('~');
-        if(pts.length > 34) {
+        if(pts.length > 34 && String(pts[2]).split('.')[0] === p.code) {
           res[p.code] = {
             f43: parseFloat(pts[3]),
             f60: parseFloat(pts[4]),
@@ -737,6 +735,19 @@ function fetchTencentQuotes(items, cb) {
 function fetchAll(){
   if (fetching) return;
   fetching = true;
+  // A render/parser exception must not permanently latch off the 30-second refresh loop.
+  const watchdog = setTimeout(() => {
+    fetching = false;
+    Object.values(liveData).forEach(quote => { quote.stale = true; });
+    PORTFOLIO.forEach(p => {
+      try { if(liveData[p.code]) applyLive(p, liveData[p.code], false); } catch(error) { console.error(error); }
+    });
+    try { applySummary(); } catch(error) { console.error(error); }
+    const status = $('#liveTxt');
+    if(status) status.textContent = '本轮刷新异常 · 暂用参考报价，下一轮自动重试';
+    $('#liveDot')?.classList.add('off');
+  }, 20000);
+  const finishRefresh = () => { clearTimeout(watchdog); fetching = false; };
   // QDII ETF 盘中交易应该使用实时 IOPV 计算溢价率，而不是 T-1 的过时净值。
   // 统一通过腾讯接口获取 IOPV，并与东财行情交叉校验实时报价有效性。
   fetchTencent(PORTFOLIO, (txData) => {
@@ -799,20 +810,28 @@ function fetchAll(){
       const txRaw = txData[p.code];
       const txQuote = createQuoteCandidate(p, txRaw, 'tencent');
       // Show a validated quote immediately; an unavailable second source must not delay it.
-      if (txQuote && txQuote.valid) applyLive(p, txQuote, false);
+      try {
+        if (txQuote && txQuote.valid) applyLive(p, txQuote, false);
+      } catch(error) { console.error('Immediate quote render failed:',p.code,error); }
       emJsonp(p.secid, FIELDS, data => {
-        const emRaw = inheritCurrentHalt(p, data && data.data, txRaw);
-        const emQuote = createQuoteCandidate(p, emRaw, 'eastmoney');
-        const quote = pickBestQuote(emQuote, txQuote);
-        if(quote) {
-          applyLive(p, quote);
-          okCount++;
-          if(quote.stale) staleCount++;
-        } else {
+        try {
+          const emRaw = inheritCurrentHalt(p, data && data.data, txRaw);
+          const emQuote = createQuoteCandidate(p, emRaw, 'eastmoney');
+          const quote = pickBestQuote(emQuote, txQuote);
+          if(quote) {
+            applyLive(p, quote);
+            okCount++;
+            if(quote.stale) staleCount++;
+          } else {
+            failedItems.push(p);
+          }
+        } catch(error) {
+          console.error('Quote render failed:',p.code,error);
           failedItems.push(p);
+        } finally {
+          done++;
+          checkDone();
         }
-        done++;
-        checkDone();
       });
     });
     applySummary();
@@ -820,7 +839,7 @@ function fetchAll(){
     function checkDone() {
       if (done !== total) return;
       if (failedItems.length === 0) {
-        fetching = false;
+        finishRefresh();
         applySummary();
         updateLiveStatus(okCount, staleCount);
         return;
@@ -828,23 +847,27 @@ function fetchAll(){
       let fallbackDone = 0;
       failedItems.forEach(p => {
         fetchFallbackData(p, fb => {
-          const fbQuote = createQuoteCandidate(p, fb && fb.data, 'kline_fallback');
-          if (fbQuote && fbQuote.valid) {
-            fbQuote.stale = true;
-            applyLive(p, fbQuote);
-            okCount++;
-            staleCount++;
-          } else {
-            console.warn('All live APIs failed for', p.code);
-            if (liveData[p.code]) {
-              applyLive(p, {...liveData[p.code], stale:true, noTrades:false, missingPrice:false});
+          try {
+            const fbQuote = createQuoteCandidate(p, fb && fb.data, 'kline_fallback');
+            if (fbQuote && fbQuote.valid) {
+              fbQuote.stale = true;
+              applyLive(p, fbQuote);
+              okCount++;
+              staleCount++;
+            } else {
+              console.warn('All live APIs failed for', p.code);
+              if (liveData[p.code]) {
+                applyLive(p, {...liveData[p.code], stale:true}, false);
+              }
             }
-          }
-          fallbackDone++;
-          if (fallbackDone === failedItems.length) {
-            fetching = false;
-            applySummary();
-            updateLiveStatus(okCount, staleCount);
+          } catch(error) { console.error('Fallback render failed:',p.code,error); }
+          finally {
+            fallbackDone++;
+            if (fallbackDone === failedItems.length) {
+              finishRefresh();
+              applySummary();
+              updateLiveStatus(okCount, staleCount);
+            }
           }
         });
       });
@@ -868,7 +891,7 @@ function getStaticHistory(item) {
 function renderStaticHistory(item) {
   const fallback = buildHistoricalReferenceRows(combineHistory(item, []), getStaticPublishedNavRows(item.code));
   if (!fallback.length) return false;
-  item.historySource = item.isUsStock ? 'QQQM自身历史缓存 / 腾讯常规收盘补齐12/01' :
+  item.historySource = item.isUsStock ? `QQQM自身历史缓存 / 腾讯常规收盘截至${fallback.at(-1)[0]}` :
     '收盘缓存 / T日净值优先（未披露日沿用历史参考）';
   renderChart(item, fallback);
   return true;

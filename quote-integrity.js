@@ -2,6 +2,8 @@
 /* global fmt */
 /* exported fmtMetric, isIopvCurrent, createQuoteCandidate, pickBestQuote, weightedBuyPremium, tradeProfit, quoteNote */
 const ETF_TARGET_CODES = Object.freeze(['513390', '159655', '159501', 'QQQM']);
+// A missing/mistaken caller flag must never turn QQQM into an A-share ETF.
+function isUsEtf(item) { return item.code === 'QQQM' || item.isUsStock === true; }
 // Nasdaq/NYSE published US equity calendars; all dates and cutoffs are New York local.
 // https://www.nasdaq.com/market-activity/stock-market-holiday-schedule
 // https://www.nyse.com/markets/hours-calendars
@@ -35,7 +37,7 @@ function isUsTradingDate(date) {
   return day >= 1 && day <= 5 && !US_MARKET_HOLIDAYS.has(date);
 }
 function getSessionCloseMinutes(item, date) {
-  return item.isUsStock ? (US_EARLY_CLOSE_DATES.has(date) ? 780 : 960) : 900;
+  return isUsEtf(item) ? (US_EARLY_CLOSE_DATES.has(date) ? 780 : 960) : 900;
 }
 function getExpectedUsCloseDate(now = new Date()) {
   const current = getMarketDate({isUsStock:true}, now);
@@ -74,7 +76,7 @@ function toNum(v) {
 function validPositive(v) { return Number.isFinite(v) && v > 0; }
 function fmtMetric(v, digits = 3) { return validPositive(v) ? fmt(v, digits) : '--'; }
 function getMarketDate(p, now = new Date()) {
-  if (!p.isUsStock) return getBeijingNow(now).toISOString().slice(0, 10);
+  if (!isUsEtf(p)) return getBeijingNow(now).toISOString().slice(0, 10);
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'
   }).formatToParts(now);
@@ -89,7 +91,7 @@ function getQuoteStamp(p, raw) {
   if (/^\d{4}-\d{2}-\d{2}/.test(stamp)) return stamp.slice(0,19);
   if (validPositive(toNum(raw.f86))) {
     const instant = new Date(Number(raw.f86) * 1000);
-    if (p.isUsStock) {
+    if (isUsEtf(p)) {
       const parts = new Intl.DateTimeFormat('en-US', {timeZone:'America/New_York',
         year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(instant);
       const part = type => parts.find(value => value.type === type).value;
@@ -100,7 +102,7 @@ function getQuoteStamp(p, raw) {
   return '';
 }
 function isIopvCurrent(p, iopv, quoteTime, now = new Date()) {
-  if (p.isUsStock || !validPositive(iopv) || !quoteTime || quoteTime.slice(0,10) !== getMarketDate(p, now) ||
+  if (isUsEtf(p) || !validPositive(iopv) || !quoteTime || quoteTime.slice(0,10) !== getMarketDate(p, now) ||
       !isChinaTradingDate(quoteTime.slice(0,10))) return false;
   const age = now.getTime() - Date.parse(quoteTime.replace(' ', 'T') + '+08:00');
   if (!Number.isFinite(age) || age < -120000) return false;
@@ -117,7 +119,7 @@ function createQuoteCandidate(p, raw, source, now = new Date()) {
   const volume = toNum(raw.f47 ?? raw.volume), amount = toNum(raw.f48 ?? raw.amount);
   const quoteTime = getQuoteStamp(p, raw), quoteDate = quoteTime.slice(0,10);
   // Tencent updates its response timestamp during suspension; it is not a trade time.
-  const suspended = !p.isUsStock && String(raw.status || '').trim().toUpperCase() === 'S' &&
+  const suspended = !isUsEtf(p) && String(raw.status || '').trim().toUpperCase() === 'S' &&
     quoteDate === getMarketDate(p, now);
   const price = validPositive(actual) ? actual : pre;
   const noTrades = (volume !== null && volume <= 0 && (amount === null || amount <= 0)) ||
@@ -126,7 +128,7 @@ function createQuoteCandidate(p, raw, source, now = new Date()) {
   const missingPrice = !validPositive(actual);
   let stale = suspended || missingPrice || source === 'kline_fallback';
   let sessionState = 'live';
-  if (!p.isUsStock) {
+  if (!isUsEtf(p)) {
     stale = stale || noTrades || !quoteTime || quoteDate !== getMarketDate(p, now) || !isChinaTradingDate(quoteDate);
     if (quoteTime) {
       const closeMinutes = getSessionCloseMinutes(p, quoteDate);
@@ -167,7 +169,7 @@ function createQuoteCandidate(p, raw, source, now = new Date()) {
     valid: validPositive(price), observedAt: now.getTime() };
 }
 function inheritCurrentHalt(p, raw, tx, now = new Date()) {
-  if(p.isUsStock || !raw || !tx || String(tx.status || '').trim().toUpperCase() !== 'S') return raw;
+  if(isUsEtf(p) || !raw || !tx || String(tx.status || '').trim().toUpperCase() !== 'S') return raw;
   const txStamp = getQuoteStamp(p, tx);
   const age = now.getTime() - Date.parse(txStamp.replace(' ', 'T') + '+08:00');
   if(txStamp.slice(0,10) !== getMarketDate(p, now) || !Number.isFinite(age) || age < -120000 || age > 180000) return raw;
@@ -193,13 +195,13 @@ function quoteNote(p, d) {
   if (d.suspended) return '停牌中（腾讯状态 S） · 不可成交的参考报价' +
     (d.quoteTime ? ` · 接口响应 ${d.quoteTime} 北京时间（非成交时间）` : '');
   const time = d.quoteTime ? (d.quoteTime.length === 10 ? ` · ${d.quoteTime}（源仅提供日期）` :
-    ` · ${d.quoteTime}${p.isUsStock ? ' 美东' : ' 北京时间'}`) : ' · 源时间未提供';
+    ` · ${d.quoteTime}${isUsEtf(p) ? ' 美东' : ' 北京时间'}`) : ' · 源时间未提供';
   if (d.stale) {
     const label = d.noTrades || d.missingPrice ? '昨收兜底 · 暂无有效成交'
       : (d.sessionState === 'live' ? '盘中旧报价 · 已非实时（仅历史参考）' : '历史报价参考 · 行情待更新');
     return label + time;
   }
-  if (p.isUsStock) return (d.sessionState === 'closed' ? 'QQQM最近常规收盘（非实时成交）' : '美股自身行情（接口时间）') + time;
+  if (isUsEtf(p)) return (d.sessionState === 'closed' ? 'QQQM最近常规收盘（非实时成交）' : '美股自身行情（接口时间）') + time;
   if (p.navIsLunchIopv) return '午间休市 · 最后实采IOPV参考（非实时，估值时点未提供）' + time;
   // A-share close: the 15:00 print is a completed session, never a real-time quote.
   if (d.sessionState === 'closed') {
