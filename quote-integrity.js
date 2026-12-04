@@ -1,6 +1,6 @@
 /* Shared, timezone-independent quote validation. Missing values are never fabricated. */
 /* global fmt */
-/* exported fmtMetric, isIopvCurrent, createQuoteCandidate, pickBestQuote, weightedBuyPremium, tradeProfit, quoteNote */
+/* exported fmtMetric, isIopvCurrent, createQuoteCandidate, pickBestQuote, weightedBuyPremium, tradeProfit, quoteNote, cleanupEtfCache, inheritCurrentHalt */
 const ETF_TARGET_CODES = Object.freeze(['513390', '159655', '159501', 'QQQM']);
 // A missing/mistaken caller flag must never turn QQQM into an A-share ETF.
 function isUsEtf(item) { return item.code === 'QQQM' || item.isUsStock === true; }
@@ -140,6 +140,10 @@ function createQuoteCandidate(p, raw, source, now = new Date()) {
       if (bjMinutes >= closeMinutes && quoteDate === getMarketDate(p, now)) {
         stale = stale || !(quoteMinutes >= closeMinutes);
       }
+      // During lunch only the morning's final print remains usable; a frozen 09:xx tick is stale.
+      if (bjMinutes >= 690 && bjMinutes < 780 && quoteDate === getMarketDate(p, now)) {
+        stale = stale || quoteMinutes < 687 || quoteMinutes > bjMinutes + 2;
+      }
     }
     if (isChinaTradingTime(now) && quoteDate) {
       const age = now.getTime() - Date.parse(quoteTime.replace(' ', 'T') + '+08:00');
@@ -213,3 +217,6 @@ function quoteNote(p, d) {
 
 // Public helpers used by index.html's classic scripts.
 Object.assign(window, { fmtMetric, isIopvCurrent, createQuoteCandidate, pickBestQuote, weightedBuyPremium, tradeProfit, quoteNote });
+
+// Public helpers also consumed by the inline dashboard entry point.
+Object.assign(window, { cleanupEtfCache, inheritCurrentHalt });

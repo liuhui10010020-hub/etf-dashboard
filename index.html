@@ -240,9 +240,9 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
   }
 })();
 </script>
-<script src="quote-integrity.js?v=20261203-close"></script>
-<script src="history-integrity.js?v=20261203-close"></script>
-<script src="extended-quotes.js?v=20261203-close"></script>
+<script src="quote-integrity.js?v=20261204-morning"></script>
+<script src="history-integrity.js?v=20261204-morning"></script>
+<script src="extended-quotes.js?v=20261204-morning"></script>
 <script>
 window.onerror = function(msg, url, line, _col, _err) { console.error("Global JS Error:", msg, "at line", line); };
 /* global STATIC_HIST_DATA, echarts */
@@ -518,15 +518,23 @@ function applyLive(p, d, archive = true){
   const unavailable = d.suspended ? '停牌中' : (d.noTrades || d.missingPrice ? '无成交' : '参考报价');
   const opEl = $(`#op-${c}`);
   const hlEl = $(`#hl-${c}`);
+  const openMissing = d.stale || !validPositive(d.f46);
+  const rangeMissing = d.stale || (!validPositive(d.f44) && !validPositive(d.f45));
   if (opEl) {
-    opEl.textContent = d.stale ? '--' : fmtMetric(d.f46, 3);
-    opEl.title = d.stale ? unavailable : '';
+    opEl.textContent = openMissing ? '--' : fmtMetric(d.f46, 3);
+    opEl.title = d.stale ? unavailable : (openMissing ? '源未提供今开' : '');
+    opEl.style.color = openMissing ? 'var(--txt3)' : '';
   }
   if (hlEl) {
     hlEl.textContent = d.stale ? '-- / --' : `${fmtMetric(d.f44, 3)} / ${fmtMetric(d.f45, 3)}`;
-    hlEl.title = d.stale ? unavailable : '';
+    hlEl.title = d.stale ? unavailable : ((!validPositive(d.f44) || !validPositive(d.f45)) ? '源未完整提供最高 / 最低' : '');
+    hlEl.style.color = rangeMissing ? 'var(--txt3)' : '';
   }
-  const pcEl=$(`#pc-${c}`); if(pcEl) pcEl.textContent=fmt(d.f60,3);
+  const pcEl=$(`#pc-${c}`);
+  if(pcEl) {
+    pcEl.textContent=fmtMetric(d.f60,3);
+    pcEl.title=validPositive(d.f60) ? '' : '源未提供昨收';
+  }
 
   const premLabel = p.navIsLunchIopv ? '午间参考溢价率' : (d.stale ? '参考溢价率' : (p.navIsLatest ? '实时溢价率' : (p.navIsCloseIopv ? '收盘溢价率' : '参考溢价率')));
   const prLabelEl=$(`#prl-${c}`);

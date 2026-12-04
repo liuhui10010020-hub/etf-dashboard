@@ -118,7 +118,7 @@ assert.deepEqual([2.351/2.0411,1.937/1.8016,2.047/1.7085].map(r=>((r-1)*100).toF
 assert.equal((2.351*202100+1.937*74500-650099).toFixed(0),'-30655');
 assert.equal((2.38*202100+1.958*74500-650099).toFixed(0),'-23230');
 assert.equal(run('weightedBuyPremium([{amt:150000,prem:9.81},{amt:49500,prem:9.97},{amt:100000,prem:10.47},{amt:100000,prem:9.38},{amt:100000,prem:9.59}]).toFixed(2)'), '9.83');
-assert(html.includes("opEl.textContent = d.stale ? '--'"));
+assert(html.includes("opEl.textContent = openMissing ? '--'"));
 assert(html.includes('typeof getExtendedSnapshot'));
 assert.equal((html.match(/src="(?:quote-integrity|history-integrity|extended-quotes)\.js\?v=2026\d{4}-[a-z0-9]+"/g)||[]).length,3);
 // Cache-busting tags must agree, without freezing a prior patrol date into the tests.
@@ -510,7 +510,7 @@ storage.clear();
 }).catch(error=>{console.error(error);process.exitCode=1;});
 
 // November 26 close: source-verified values survive a cold browser and polluted caches.
-for (const [code,price,iopv,time,roundedPremium,nav24] of [
+for (const [code,price,iopv,time,roundedPremium] of [
   ['513390',2.271,1.9535,'15:09:01','16.25',1.9536],
   ['159655',1.873,1.7456,'15:08:51','7.30',1.7454],
   ['159501',1.964,1.6349,'15:08:39','20.13',1.6349]
@@ -1044,3 +1044,69 @@ for(const [code,nav] of [['513390',2.0292],['159655',1.7798],['159501',1.6984]])
   assert(Math.abs(refs.at(-1)[2]-(refs.at(-1)[1]/nav-1)*100)<1e-9);
 }
 storage.clear();
+
+// December 4 morning: cold-start must not depend on a particular browser's close cache.
+const morning1204 = JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/morning-2026-12-04.json'),'utf8'));
+const m4 = `new Date(${JSON.stringify(morning1204.auditTime)})`;
+for (const q of morning1204.quotes) {
+  storage.clear();
+  const item = `{code:"${q.code}",isUsStock:${q.code==='QQQM'}}`;
+  const raw = {f43:q.price,f60:q.previousClose,f46:q.open,f44:q.high,f45:q.low,f47:q.volume,status:q.status,quoteTime:q.quoteTime};
+  const candidate = JSON.parse(run(`JSON.stringify(createQuoteCandidate(${item},${JSON.stringify(raw)},"tencent",${m4}))`));
+  assert.equal(candidate.f43,q.price);
+  assert.equal(candidate.stale,q.status==='S');
+  assert.equal(candidate.noTrades,q.status==='S');
+  const rows = JSON.parse(run(`JSON.stringify(combineHistory(${item},[],${m4}))`));
+  assert.equal(rows.length,q.code==='QQQM'?232:222);
+  assert.deepEqual(rows.at(-1),['2026-12-03',q.code==='QQQM'?276.83:({513390:2.394,159655:1.954,159501:2.049})[q.code],null]);
+  if (q.code==='QQQM') {
+    assert.equal(candidate.sessionState,'closed');
+    assert.match(run(`quoteNote(${item},${JSON.stringify(candidate)})`),/最近常规收盘.*非实时成交/);
+    assert(rows.every(row=>row[2]===null));
+    storage.set('etf-closes-v1-QQQM','[["2026-12-03",999]]');
+    assert.deepEqual(JSON.parse(run(`JSON.stringify(combineHistory(${item},[["2026-12-03",888]],${m4}).at(-1))`)),['2026-12-03',276.83,null]);
+    assert.equal(run(`getArchivedCloseIopv(${item},"2026-12-03",${m4})`),null);
+    assert.equal(run(`combineHistory(${item},[],new Date("2026-12-03T20:59:00Z")).at(-1)[0]`),'2026-12-02');
+  } else {
+    assert.equal(((q.price/q.iopv-1)*100).toFixed(2),q.premium);
+    assert.equal(run(`isIopvCurrent(${item},${q.iopv},${JSON.stringify(q.quoteTime)},${m4})`),true);
+    if (q.status==='S') {
+      // 停牌时源值为 0：不得伪造成价格，UI 必须显示为空。
+      assert.equal(candidate.f46,0);
+      assert.equal(candidate.f44,0);
+      assert.equal(candidate.f45,0);
+      assert.equal(run('fmtMetric(' + candidate.f46 + ',3)'),'--');
+      assert.equal(run('fmtMetric(' + candidate.f44 + ',3)'),'--');
+      assert.equal(run('fmtMetric(' + candidate.f45 + ',3)'),'--');
+      assert.match(run(`quoteNote(${item},${JSON.stringify(candidate)})`),/停牌中.*非成交时间/);
+    }
+  }
+}
+storage.clear();
+// Noon must reject frozen opening quotes, retain valid morning-close quotes, then resume age checks at 13:00.
+const noonRaw='{f43:1.963,f60:1.954,f46:1.957,f44:1.967,f45:1.957,f47:128690,quoteTime:"2026-12-04 09:31:05"}';
+for (const at of ['2026-12-04T04:00:00Z','2026-12-04T04:30:00Z']) {
+  assert.equal(run(`createQuoteCandidate({code:"159655",isUsStock:false},${noonRaw},"tencent",new Date("${at}")).stale`),true);
+  assert.equal(run(`createQuoteCandidate({code:"159655",isUsStock:false},{...${noonRaw},quoteTime:"2026-12-04 11:29:59"},"tencent",new Date("${at}")).stale`),false);
+}
+assert.equal(run(`createQuoteCandidate({code:"159655",isUsStock:false},{...${noonRaw},quoteTime:"2026-12-04 13:00:00"},"tencent",new Date("2026-12-04T04:00:00Z")).stale`),true);
+assert.equal(run(`createQuoteCandidate({code:"159655",isUsStock:false},{...${noonRaw},quoteTime:"2026-12-04 11:29:59"},"tencent",new Date("2026-12-04T05:00:00Z")).stale`),true);
+// Empty metrics are neutral, explained, and never manufactured as zero; a resumed quote resets styling.
+assert.equal(hEl('#op-513390').style.color,'var(--txt3)');
+assert.equal(hEl('#hl-513390').style.color,'var(--txt3)');
+assert.equal(hEl('#op-513390').title,'停牌中');
+assert.equal(hEl('#op-159655').style.color,'');
+hu.quote={...hu.quote,f60:0,f46:null,f44:null,f45:null,stale:false};
+vm.runInContext('applyLive(item,quote,false)',hu);
+assert.equal(hEl('#pc-159655').textContent,'--');
+assert.equal(hEl('#pc-159655').title,'源未提供昨收');
+assert.equal(hEl('#op-159655').textContent,'--');
+assert.equal(hEl('#op-159655').title,'源未提供今开');
+assert.equal(hEl('#op-159655').style.color,'var(--txt3)');
+assert.equal(hEl('#hl-159655').textContent,'-- / --');
+assert.equal(hEl('#hl-159655').style.color,'var(--txt3)');
+hu.quote={...hu.quote,f60:1.954,f46:1.957,f44:1.967,f45:1.957};
+vm.runInContext('applyLive(item,quote,false)',hu);
+assert.equal(hEl('#op-159655').style.color,'');
+assert.equal(hEl('#hl-159655').style.color,'');
+assert.equal(hEl('#pc-159655').textContent,'1.954');
