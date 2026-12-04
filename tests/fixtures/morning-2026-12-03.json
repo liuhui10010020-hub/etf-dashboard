@@ -10,8 +10,8 @@
     {"code":"159501","price":2.036,"previousClose":2.036,"open":0,"high":0,"low":0,"volume":0,"status":"S","iopv":1.7173,"quoteTime":"2026-12-03 10:12:57"},
     {"code":"QQQM","price":274.35,"previousClose":275.85,"open":273.99,"high":275.69,"low":272.61,"volume":3580748,"status":"","iopv":null,"quoteTime":"2026-12-02 16:00:01"}
   ],
-  "publishedNav": {"513390":{"date":"2026-12-01","nav":2.0631},"159655":{"date":"2026-12-01","nav":1.7945},"159501":{"date":"2026-12-01","nav":1.7269}},
-  "publishedNavSource": "https://fund.eastmoney.com/pingzhongdata/{code}.js；12/02估值净值尚未披露，不回填实采IOPV",
+  "publishedNav": {"513390":{"date":"2026-12-02","nav":2.0520},"159655":{"date":"2026-12-02","nav":1.7951},"159501":{"date":"2026-12-02","nav":1.7175}},
+  "publishedNavSource": "https://fund.eastmoney.com/pingzhongdata/{code}.js；截至2026-12-04已披露的最新估值日=12/02，实采IOPV不写入净值序列",
   "expectedHistory": {"ashareRows":221,"ashareLastDate":"2026-12-02","usRows":231,"usLastDate":"2026-12-02","usClose":274.35},
   "extended": {"price":273.20,"time":"2026-12-02 20:01:00","tag":"after","meaning":"盘后接口时间，非成交时间"},
   "rawUsQQQM": "200~纳斯达克100指数ETF-Invesco~QQQM.OQ~274.35~275.85~273.99~3580748~0~0~273.03~160~0~0~0~0~0~0~0~0~273.43~40~0~0~0~0~0~0~0~0~~2026-12-02 16:00:01~-1.50~-0.54~275.69~272.61~USD~3580748~983053262~~~~~~1.12~~~Invesco Exchange Traded Fd Tr Ii Nasdaq 100 Etf~~314.12~228.22~120~~~~8.88~4.40~GP-ETF~~~1.45~-2.79~-7.14~~~0.65~~~274.54~~~~398630000~"
