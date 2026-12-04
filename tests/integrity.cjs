@@ -84,9 +84,9 @@ const datedNavCache = vm.runInNewContext('(' + html.match(/const DATED_PUBLISHED
 const navForDate = (code,date) => datedNavCache[code].filter(row=>row[0]<=date).at(-1)?.[1];
 for (const [code,nav12,nav13,nav25] of [['513390',2.1238,2.0974,1.9536],['159655',1.8438,1.837,1.7454],['159501',1.7778,1.7555,1.6349]]) {
   assert.equal(vm.runInNewContext('(' + html.match(/const DATED_PUBLISHED_NAV_CACHE = (\{[\s\S]*?\});/)[1] + ')')[code].find(r=>r[0]==='2026-11-25')[1],nav25);
-  // Latest verified valuation is 12/01; earlier dated values stay independently verified.
-  assert.equal(navCache[code].date,'2026-12-01');
-  const expectedNav30 = {'513390':2.0631,'159655':1.7945,'159501':1.7269};
+  // Latest verified valuation is 12/02; earlier dated values stay independently verified.
+  assert.equal(navCache[code].date,'2026-12-02');
+  const expectedNav30 = {'513390':2.0520,'159655':1.7951,'159501':1.7175};
   assert.equal(navCache[code].nav,expectedNav30[code]);
   const rows = JSON.parse(run(`JSON.stringify(getStaticHistory({code:'${code}'}))`));
   for(const [date,nav] of [['2026-11-12',nav12],['2026-11-13',nav13]]) {
