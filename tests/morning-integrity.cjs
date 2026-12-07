@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname,'..');
 const html = fs.readFileSync(path.join(root,'index.html'),'utf8');
-const fixture = JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/morning-2026-12-03.json'),'utf8'));
+const fixture = JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/morning-2026-12-07.json'),'utf8'));
 const checked = Date.parse(fixture.checkedAt);
 class FixedDate extends Date {
   constructor(...args) { super(...(args.length ? args : [checked])); }
@@ -40,7 +40,7 @@ for(const q of fixture.quotes) {
   const item = `{code:"${q.code}",isUsStock:${q.code==='QQQM'}}`;
   const rows = json(`combineHistory(${item},[])`);
   assert.equal(rows.length,q.code==='QQQM'?fixture.expectedHistory.usRows:fixture.expectedHistory.ashareRows);
-  assert.equal(rows.at(-1)[0],fixture.expectedHistory.ashareLastDate);
+  assert.equal(rows.at(-1)[0],q.code==='QQQM'?fixture.expectedHistory.usLastDate:fixture.expectedHistory.ashareLastDate);
   assert.equal(new Set(rows.map(row=>row[0])).size,rows.length);
   assert(rows.every(row=>row[1]>0));
   if(q.code==='QQQM') {
@@ -48,7 +48,7 @@ for(const q of fixture.quotes) {
     assert.equal(rows.at(-1)[1],q.price);
     assert(rows.every(row=>row[2]===null));
     assert.deepEqual(json('combineHistory({code:"QQQM"},[])'),rows);
-    assert.equal(run('getMarketDate({code:"QQQM"})'),'2026-12-02');
+    assert.equal(run('getMarketDate({code:"QQQM"})'),'2026-12-06');
     assert.equal(run('getSessionCloseMinutes({code:"QQQM"},"2026-11-27")'),780);
     assert.equal(run('readIopvArchive({code:"QQQM"}).length'),0);
     assert.equal(run('isIopvCurrent({code:"QQQM"},1,"2026-12-03 10:14:00")'),false);
@@ -94,13 +94,14 @@ ctx.document.head={appendChild:script=>{ctx.window.v_usQQQM=fixture.rawUsQQQM;sc
 let parsed;
 ctx.capture = data => {parsed=data;};
 run('fetchTencentQuotes([{code:"QQQM",market:"US",isUsStock:true}],capture)');
-assert.equal(parsed.QQQM.f43,274.35);
-assert.equal(parsed.QQQM.f60,275.85);
-assert.equal(parsed.QQQM.f46,273.99);
-assert.equal(parsed.QQQM.f44,275.69);
-assert.equal(parsed.QQQM.f45,272.61);
+const usFixture = fixture.quotes.find(q=>q.code==='QQQM');
+assert.equal(parsed.QQQM.f43,usFixture.price);
+assert.equal(parsed.QQQM.f60,usFixture.previousClose);
+assert.equal(parsed.QQQM.f46,usFixture.open);
+assert.equal(parsed.QQQM.f44,usFixture.high);
+assert.equal(parsed.QQQM.f45,usFixture.low);
 assert.equal(parsed.QQQM.iopv,null);
-assert.equal(parsed.QQQM.quoteTime,'2026-12-02 16:00:01');
+assert.equal(parsed.QQQM.quoteTime,usFixture.quoteTime);
 ctx.document.head={appendChild:script=>script.onload()};
 run('fetchTencentQuotes([{code:"QQQM",market:"US",isUsStock:true}],capture)');
 assert.deepEqual(JSON.parse(JSON.stringify(parsed)),{}); // Empty response must not reuse window.v_usQQQM.

@@ -1,0 +1,15 @@
+{
+  "checkedAt": "2026-12-07T02:07:57Z",
+  "fixedTargets": ["513390","159655","159501","QQQM"],
+  "source": "Tencent qt.gtimg.cn actual response; Eastmoney f10/lsjz published NAV checked 2026-12-07; QQQM is comparison only",
+  "quotes": [
+    {"code":"513390","price":2.355,"previousClose":2.355,"open":0,"high":0,"low":0,"volume":0,"status":"S","iopv":2.0158,"quoteTime":"2026-12-07 10:07:32","premium":"16.83"},
+    {"code":"159655","price":1.917,"previousClose":1.923,"open":1.913,"high":1.919,"low":1.910,"volume":181607,"status":"","iopv":1.7734,"quoteTime":"2026-12-07 10:07:57","premium":"8.10"},
+    {"code":"159501","price":2.019,"previousClose":2.019,"open":0,"high":0,"low":0,"volume":0,"status":"S","iopv":1.6873,"quoteTime":"2026-12-07 10:07:42","premium":"19.66"},
+    {"code":"QQQM","price":269.52,"previousClose":276.83,"open":272.12,"high":273.37,"low":268.52,"volume":5032177,"quoteTime":"2026-12-04 16:00:01"}
+  ],
+  "publishedNav": {"513390":{"date":"2026-12-03","nav":2.0694},"159655":{"date":"2026-12-03","nav":1.7970},"159501":{"date":"2026-12-03","nav":1.7321}},
+  "rawUsQQQM": "200~纳斯达克100指数ETF-Invesco~QQQM.OQ~269.52~276.83~272.12~5032177~0~0~266.80~40~0~0~0~0~0~0~0~0~267.00~80~0~0~0~0~0~0~0~0~~2026-12-04 16:00:01~-7.31~-2.64~273.37~268.52~USD~5032177~1360878827~~~~~~1.75~~~Invesco Exchange Traded Fd Tr Ii Nasdaq 100 Etf~~314.12~228.22~-40~~~~6.96~0.55~GP-ETF~~~1.46~1.00~-7.53~~~1.22~~~270.44~~~~399940000~",
+  "qqqmHistoryAudit": {"source":"https://query1.finance.yahoo.com/v8/finance/chart/QQQM?range=1y&interval=1d","basis":"adjusted close (front-adjusted), matching chart basis","comparedDates":233,"differenceCount":0,"absoluteTolerance":0.011},
+  "expectedHistory": {"ashareRows":223,"ashareLastDate":"2026-12-04","usRows":233,"usLastDate":"2026-12-04","usLastClose":269.52}
+}
