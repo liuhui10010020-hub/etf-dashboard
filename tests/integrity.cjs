@@ -316,11 +316,13 @@ storage.set('etf-closes-v1-QQQM',JSON.stringify([['2026-11-19',1],['2026-11-23',
 assert.equal(run(`combineHistory(us,[["2026-11-23",3]],${atPatrol}).at(-1)[1]`),267.97);
 storage.clear();
 // Only missing dates can be filled by cache; a live sample may update an unverified date.
-// 2026-12-04 is now a verified close date, so the unverified-date probe moves to the next session.
-storage.set('etf-closes-v1-513390','[["2026-12-07",2.4]]');
-assert.equal(run('combineHistory(cn,[["2026-12-07",2.5]],new Date("2026-12-07T07:25:00Z")).at(-1)[1]'),2.5);
-assert.equal(run('combineHistory(cn,[],new Date("2026-12-07T07:25:00Z")).at(-1)[1]'),2.4);
+// 2026-12-07 is now a verified close date, so the unverified-date probe moves to the next session.
+storage.set('etf-closes-v1-513390','[["2026-12-08",2.4]]');
+assert.equal(run('combineHistory(cn,[["2026-12-08",2.5]],new Date("2026-12-08T07:25:00Z")).at(-1)[1]'),2.5);
+assert.equal(run('combineHistory(cn,[],new Date("2026-12-08T07:25:00Z")).at(-1)[1]'),2.4);
 assert.equal(run('combineHistory(cn,[["2026-12-01",9.9]],new Date("2026-12-01T07:25:00Z")).at(-1)[1]'),2.366);
+// A verified 12/07 close also rejects cache and live overrides.
+assert.equal(run('combineHistory(cn,[["2026-12-07",9.9]],new Date("2026-12-07T07:25:00Z")).at(-1)[1]'),2.318);
 storage.clear();
 storage.set('etf-closes-v1-513390','{broken');
 assert.equal(run(`combineHistory(cn,[],${atPatrol}).at(-1)[1]`),2.321);
@@ -506,7 +508,7 @@ vm.runInContext(html.slice(html.indexOf('function navTag('),html.indexOf('functi
 assert.match(run(`navTag(${JSON.stringify(lunchSelected)})`),/午间实采IOPV参考（非实时）/);
 context.Date=RealDate;
 storage.clear();
-  console.log(`PASS: ${assertionCount} assertions; fixed targets, QQQM own historical closes, A-share closes through 12/04, sampled IOPV vs dated published NAV, poisoned cache, no-trades OHLC, lunch-reference labels, colors and holdings`);
+  console.log(`PASS: ${assertionCount} assertions; fixed targets, QQQM own historical closes, A-share closes through 12/07, sampled IOPV vs dated published NAV, poisoned cache, no-trades OHLC, lunch-reference labels, colors and holdings`);
 }).catch(error=>{console.error(error);process.exitCode=1;});
 
 // November 26 close: source-verified values survive a cold browser and polluted caches.
@@ -617,8 +619,8 @@ assert.equal(run('getExtendedSnapshot(us,halfQuote,new Date("2026-11-27T18:20:00
 assert.equal(run('recordCompletedClose(cn,{f43:2.344,quoteTime:"2026-11-27 15:40:00"},new Date("2026-11-27T07:40:00Z"))'),false);
 storage.clear();
 // Out-of-window local rows never become a close IOPV; probe on a date without a verified patrol close.
-storage.set('etf-iopv-v1-513390','[["2026-12-07 10:00:00",2.376,1.9538],["2026-12-07 15:40:00",2.376,1.9538]]');
-assert.equal(run('getArchivedCloseIopv(cn,"2026-12-07",new Date("2026-12-07T08:00:00Z"))'),null);
+storage.set('etf-iopv-v1-513390','[["2026-12-08 10:00:00",2.376,1.9538],["2026-12-08 15:40:00",2.376,1.9538]]');
+assert.equal(run('getArchivedCloseIopv(cn,"2026-12-08",new Date("2026-12-08T08:00:00Z"))'),null);
 assert.deepEqual(JSON.parse(run('JSON.stringify(getArchivedCloseIopv(cn,"2026-12-01",new Date("2026-12-01T08:00:00Z")))')),['2026-12-01 15:16:04',2.366,2.0294]);
 storage.clear();
 
@@ -1216,3 +1218,80 @@ for (const q of morning1207.quotes) {
 context.Date = morning1207PrevDate;
 storage.clear();
 console.log(`PASS: December 7 audit — fixed targets, QQQM real cold-start history, live/halted/dated NAV separation; ${assertionCount} assertions total`);
+
+// ===== December 7 close: completed A-share closes, real closing IOPV, QQQM still on its own 12/04 print =====
+// 12/07 A-share session closed at 15:00 CST; the US session had not opened, so QQQM has no 12/07 print.
+const close1207 = JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/close-2026-12-07.json'),'utf8'));
+const close1207Now = Date.parse(close1207.auditTime);
+const close1207PrevDate = context.Date;
+context.Date = class extends RealDate {
+  constructor(...args) { super(...(args.length ? args : [close1207Now])); }
+  static now() { return close1207Now; }
+};
+storage.clear();
+assert.deepEqual(close1207.fixedTargets,['513390','159655','159501','QQQM']);
+// QQQ / 159941 must never reappear as proxy targets.
+assert.deepEqual(close1207.fixedTargets.filter(code=>code==='QQQ'||code==='159941'),[]);
+for (const q of close1207.quotes) {
+  const us = q.code === 'QQQM';
+  const item = `{code:"${q.code}",isUsStock:${us}}`;
+  const raw = {f43:q.price,f60:q.previousClose,f46:q.open,f44:q.high,f45:q.low,f47:q.volume,quoteTime:q.quoteTime};
+  const cand = JSON.parse(run(`JSON.stringify(createQuoteCandidate(${item},${JSON.stringify(raw)},"tencent"))`));
+  assert.equal(cand.f43,q.price);
+  assert.equal(cand.stale,false);
+  assert.equal(cand.noTrades,false);
+  assert.equal(cand.sessionState,'closed');
+  assert.equal(((cand.f43/q.previousClose-1)*100).toFixed(2),
+    ({'513390':'-1.57','159655':'-0.68','159501':'-1.14','QQQM':'-2.64'})[q.code]);
+  const rows = JSON.parse(run(`JSON.stringify(combineHistory(${item},[]))`));
+  assert.equal(rows.length,us?close1207.expectedHistory.usRows:close1207.expectedHistory.ashareRows);
+  assert.deepEqual(rows.at(-1),[us?close1207.expectedHistory.usLastDate:close1207.expectedHistory.ashareLastDate,
+    us?close1207.expectedHistory.usLastClose:q.price,null]);
+  // The previous verified close is preserved, not overwritten by today's print.
+  assert.deepEqual(rows.at(-2),us?['2026-12-03',276.83,null]:
+    ['2026-12-04',{'513390':2.355,'159655':1.923,'159501':2.019}[q.code],null]);
+  if (us) {
+    // QQQM is comparison-only: its own regular print, never A-share IOPV premium logic.
+    assert.equal(run(`readIopvArchive(${item}).length`),0);
+    assert.equal(run(`getArchivedCloseIopv(${item},"2026-12-07")`),null);
+    assert.match(run(`quoteNote(${item},${JSON.stringify(cand)})`),/最近常规收盘.*非实时成交/);
+    continue;
+  }
+  const archived = JSON.parse(run(`JSON.stringify(getArchivedCloseIopv(${item},"2026-12-07"))`));
+  assert.deepEqual(archived,[q.quoteTime,q.price,q.iopv]);
+  // A sampled IOPV must differ from the latest published NAV: the two must never be merged.
+  assert.notEqual(archived[2],close1207.publishedNav[q.code].nav);
+  assert.equal(((q.price/q.iopv-1)*100).toFixed(2),q.premium);
+  const selected = JSON.parse(run(`JSON.stringify(selectNavForTest({...${item},quote:${JSON.stringify(cand)}},{"${q.code}":${JSON.stringify(raw)}}))`));
+  assert.equal(selected.nav,q.iopv);
+  assert.equal(selected.navIsCloseIopv,true);
+  assert.equal(selected.navIsLatest,false);
+  assert.equal(selected.navIsHaltIopv,false);
+  const refs = JSON.parse(run(`JSON.stringify(buildHistoricalReferenceRows(combineHistory(${item},[]),getStaticPublishedNavRows("${q.code}")))`));
+  // Historical reference still uses the dated 12/03 published NAV, not the 12/07 sampled IOPV.
+  const datedReference = datedNavCache[q.code].filter(row=>row[0]<='2026-12-07').at(-1);
+  assert.equal(datedReference[0],'2026-12-03');
+  assert.equal(datedReference[1],close1207.publishedNav[q.code].nav);
+  assert.equal(refs.at(-1)[0],'2026-12-07');
+  assert(Math.abs(refs.at(-1)[2]-(q.price/close1207.publishedNav[q.code].nav-1)*100)<1e-9);
+  // Even if the feed omits the IOPV field, the archived same-day close sample is the premium basis
+  // and is labelled with its sampling time, never with a NAV valuation date.
+  const fallback = JSON.parse(run(`JSON.stringify(selectNavForTest(${item},{"${q.code}":${JSON.stringify({...raw,iopv:null})}}))`));
+  assert.equal(fallback.nav,q.iopv);
+  assert.equal(fallback.navIsCloseIopv,true);
+  assert.equal(fallback.navIsLatest,false);
+  assert.equal(fallback.navFallbackDate,q.quoteTime);
+  assert.notEqual(fallback.navFallbackDate,close1207.publishedNav[q.code].date);
+}
+// No valid trade must not be presented as an OHLC print: this morning both 513390 and 159501 opened halted (open 0).
+for (const code of ['513390','159501']) {
+  const halted = JSON.parse(run(`JSON.stringify(createQuoteCandidate({code:"${code}",isUsStock:false},{f43:${code==='513390'?2.355:2.019},f60:${code==='513390'?2.355:2.019},f46:0,f44:0,f45:0,f47:0,status:"S",quoteTime:"2026-12-07 10:07:32"},"tencent"))`));
+  assert.equal(halted.noTrades,true);
+  assert.equal(halted.stale,true);
+  assert.equal(run(`fmtMetric(${halted.f46},3)`),'--');
+  assert.equal(run(`fmtMetric(${halted.f44},3)`),'--');
+  assert.equal(run(`fmtMetric(${halted.f45},3)`),'--');
+}
+context.Date = close1207PrevDate;
+storage.clear();
+console.log(`PASS: December 7 close verified for ${close1207.quotes.map(q=>q.code).join(', ')} — A-share closes ${close1207.expectedHistory.ashareRows} rows through ${close1207.expectedHistory.ashareLastDate}, QQQM own print ${close1207.expectedHistory.usLastClose} on ${close1207.expectedHistory.usLastDate}`);

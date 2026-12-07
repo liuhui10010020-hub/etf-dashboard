@@ -1,0 +1,13 @@
+{
+  "auditTime": "2026-12-07T07:14:00Z",
+  "source": "Tencent qt.gtimg.cn actual close times 15:12 CST on 2026-12-07 (cross-checked against Eastmoney push2); QQQM keeps its own 2026-12-04 16:00:01 ET regular print because the US session had not opened",
+  "fixedTargets": ["513390", "159655", "159501", "QQQM"],
+  "quotes": [
+    {"code":"513390","price":2.318,"previousClose":2.355,"open":2.355,"high":2.358,"low":2.315,"volume":371162,"status":"","quoteTime":"2026-12-07 15:12:02","iopv":2.0158,"premium":"14.99","sessionState":"closed"},
+    {"code":"159655","price":1.910,"previousClose":1.923,"open":1.913,"high":1.920,"low":1.907,"volume":581076,"status":"","quoteTime":"2026-12-07 15:12:15","iopv":1.7734,"premium":"7.70","sessionState":"closed"},
+    {"code":"159501","price":1.996,"previousClose":2.019,"open":2.019,"high":2.019,"low":1.990,"volume":398448,"status":"","quoteTime":"2026-12-07 15:12:00","iopv":1.6873,"premium":"18.30","sessionState":"closed"},
+    {"code":"QQQM","price":269.52,"previousClose":276.83,"open":272.12,"high":273.37,"low":268.52,"volume":5032177,"quoteTime":"2026-12-04 16:00:01","sessionState":"closed"}
+  ],
+  "publishedNav": {"513390":{"date":"2026-12-03","nav":2.0694},"159655":{"date":"2026-12-03","nav":1.7970},"159501":{"date":"2026-12-03","nav":1.7321}},
+  "expectedHistory": {"ashareRows":224,"ashareLastDate":"2026-12-07","usRows":233,"usLastDate":"2026-12-04","usLastClose":269.52}
+}
