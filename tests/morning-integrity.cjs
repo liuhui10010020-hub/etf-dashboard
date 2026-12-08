@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname,'..');
 const html = fs.readFileSync(path.join(root,'index.html'),'utf8');
-const fixture = JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/morning-2026-12-07.json'),'utf8'));
+const fixture = JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/morning-2026-12-08.json'),'utf8'));
 const checked = Date.parse(fixture.checkedAt);
 class FixedDate extends Date {
   constructor(...args) { super(...(args.length ? args : [checked])); }
@@ -48,7 +48,7 @@ for(const q of fixture.quotes) {
     assert.equal(rows.at(-1)[1],q.price);
     assert(rows.every(row=>row[2]===null));
     assert.deepEqual(json('combineHistory({code:"QQQM"},[])'),rows);
-    assert.equal(run('getMarketDate({code:"QQQM"})'),'2026-12-06');
+    assert.equal(run('getMarketDate({code:"QQQM"})'),fixture.expectedHistory.usMarketDate);
     assert.equal(run('getSessionCloseMinutes({code:"QQQM"},"2026-11-27")'),780);
     assert.equal(run('readIopvArchive({code:"QQQM"}).length'),0);
     assert.equal(run('isIopvCurrent({code:"QQQM"},1,"2026-12-03 10:14:00")'),false);
