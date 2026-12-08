@@ -317,10 +317,10 @@ storage.set('etf-closes-v1-QQQM',JSON.stringify([['2026-11-19',1],['2026-11-23',
 assert.equal(run(`combineHistory(us,[["2026-11-23",3]],${atPatrol}).at(-1)[1]`),267.97);
 storage.clear();
 // Only missing dates can be filled by cache; a live sample may update an unverified date.
-// 2026-12-07 is now a verified close date, so the unverified-date probe moves to the next session.
-storage.set('etf-closes-v1-513390','[["2026-12-08",2.4]]');
-assert.equal(run('combineHistory(cn,[["2026-12-08",2.5]],new Date("2026-12-08T07:25:00Z")).at(-1)[1]'),2.5);
-assert.equal(run('combineHistory(cn,[],new Date("2026-12-08T07:25:00Z")).at(-1)[1]'),2.4);
+// 2026-12-08 is now a verified close date, so the unverified-date probe moves to the next session.
+storage.set('etf-closes-v1-513390','[["2026-12-09",2.4]]');
+assert.equal(run('combineHistory(cn,[["2026-12-09",2.5]],new Date("2026-12-09T07:25:00Z")).at(-1)[1]'),2.5);
+assert.equal(run('combineHistory(cn,[],new Date("2026-12-09T07:25:00Z")).at(-1)[1]'),2.4);
 assert.equal(run('combineHistory(cn,[["2026-12-01",9.9]],new Date("2026-12-01T07:25:00Z")).at(-1)[1]'),2.366);
 // A verified 12/07 close also rejects cache and live overrides.
 assert.equal(run('combineHistory(cn,[["2026-12-07",9.9]],new Date("2026-12-07T07:25:00Z")).at(-1)[1]'),2.318);
@@ -509,7 +509,7 @@ vm.runInContext(html.slice(html.indexOf('function navTag('),html.indexOf('functi
 assert.match(run(`navTag(${JSON.stringify(lunchSelected)})`),/午间实采IOPV参考（非实时）/);
 context.Date=RealDate;
 storage.clear();
-  console.log(`PASS: ${assertionCount} assertions; fixed targets, QQQM own historical closes, A-share closes through 12/07, sampled IOPV vs dated published NAV, poisoned cache, no-trades OHLC, lunch-reference labels, colors and holdings`);
+  console.log(`PASS: ${assertionCount} assertions; fixed targets, QQQM own historical closes, A-share closes through 12/08, sampled IOPV vs dated published NAV, poisoned cache, no-trades OHLC, lunch-reference labels, colors and holdings`);
 }).catch(error=>{console.error(error);process.exitCode=1;});
 
 // November 26 close: source-verified values survive a cold browser and polluted caches.
@@ -620,8 +620,8 @@ assert.equal(run('getExtendedSnapshot(us,halfQuote,new Date("2026-11-27T18:20:00
 assert.equal(run('recordCompletedClose(cn,{f43:2.344,quoteTime:"2026-11-27 15:40:00"},new Date("2026-11-27T07:40:00Z"))'),false);
 storage.clear();
 // Out-of-window local rows never become a close IOPV; probe on a date without a verified patrol close.
-storage.set('etf-iopv-v1-513390','[["2026-12-08 10:00:00",2.376,1.9538],["2026-12-08 15:40:00",2.376,1.9538]]');
-assert.equal(run('getArchivedCloseIopv(cn,"2026-12-08",new Date("2026-12-08T08:00:00Z"))'),null);
+storage.set('etf-iopv-v1-513390','[["2026-12-09 10:00:00",2.376,1.9538],["2026-12-09 15:40:00",2.376,1.9538]]');
+assert.equal(run('getArchivedCloseIopv(cn,"2026-12-09",new Date("2026-12-09T08:00:00Z"))'),null);
 assert.deepEqual(JSON.parse(run('JSON.stringify(getArchivedCloseIopv(cn,"2026-12-01",new Date("2026-12-01T08:00:00Z")))')),['2026-12-01 15:16:04',2.366,2.0294]);
 storage.clear();
 
@@ -1350,3 +1350,92 @@ for (const q of morning1208.quotes) {
 context.Date = morning1208PrevDate;
 storage.clear();
 console.log(`PASS: December 8 morning — real QQQM close 265.27, 12/04 published NAV, live/halting/closing IOPV separation; ${assertionCount} assertions total`);
+
+// ===== December 8 close: raw source parsing, cold-cache closes, separate IOPV/NAV provenance =====
+const close1208=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/close-2026-12-08.json'),'utf8'));
+const close1208Now=Date.parse(close1208.auditTime);
+const close1208PrevDate=context.Date;
+context.Date=class extends RealDate {
+  constructor(...args) { super(...(args.length?args:[close1208Now])); }
+  static now() { return close1208Now; }
+};
+assert.deepEqual(close1208.fixedTargets,['513390','159655','159501','QQQM']);
+assert.equal(close1208.qqqmHistoryAudit.symbol,'QQQM');
+assert.equal(close1208.qqqmHistoryAudit.currency,'USD');
+assert.equal(close1208.qqqmHistoryAudit.date,'2026-12-07');
+assert(Math.abs(close1208.qqqmHistoryAudit.close-265.27)<0.005);
+// Exercise production parser on the freshly acquired 15:12–15:13 responses, not morning mocks.
+const parserCtx=vm.createContext({window:{},Date,Math,console,setTimeout,clearTimeout,document:{createElement:()=>({remove(){}})}});
+parserCtx.document.head={appendChild:script=>{
+  for(const q of close1208.quotes) parserCtx.window['v_'+(q.code==='QQQM'?'us':q.code==='513390'?'sh':'sz')+q.code]=
+    q.code==='QQQM'?close1208.rawUsQQQM:close1208.rawAshares[q.code];
+  script.onload();
+}};
+let parsedClose1208;
+parserCtx.capture=data=>{parsedClose1208=data;};
+vm.runInContext(html.slice(html.indexOf('function fetchTencentQuotes('),html.indexOf('function fetchAll(')),parserCtx);
+vm.runInContext('fetchTencentQuotes([{code:"513390",market:"SH"},{code:"159655",market:"SZ"},{code:"159501",market:"SZ"},{code:"QQQM",market:"US",isUsStock:true}],capture)',parserCtx);
+assert.deepEqual(Object.keys(parsedClose1208).sort(),[...close1208.fixedTargets].sort());
+for(const q of close1208.quotes) {
+  storage.clear();
+  const us=q.code==='QQQM';
+  const item=`{code:"${q.code}",isUsStock:${us}}`;
+  const raw=parsedClose1208[q.code];
+  for(const [field,value] of [['f43',q.price],['f60',q.previousClose],['f46',q.open],['f44',q.high],['f45',q.low],['f47',q.volume]])
+    assert.equal(raw[field],value);
+  const cand=JSON.parse(run(`JSON.stringify(createQuoteCandidate(${item},${JSON.stringify(raw)},"tencent"))`));
+  assert.equal(cand.stale,false);
+  assert.equal(cand.noTrades,false);
+  assert.equal(cand.suspended,false);
+  assert.equal(cand.sessionState,'closed');
+  assert.equal(Number(((cand.f43/cand.f60-1)*100).toFixed(2)),q.changePercent);
+  for(const field of ['f46','f44','f45']) assert.notEqual(run(`fmtMetric(${cand[field]},3)`),'--');
+  const rows=JSON.parse(run(`JSON.stringify(combineHistory(${item},[]))`));
+  assert.equal(rows.length,us?close1208.expectedHistory.usRows:close1208.expectedHistory.ashareRows);
+  assert.deepEqual(rows.at(-1),[us?'2026-12-07':'2026-12-08',q.price,null]);
+  assert.deepEqual(rows.at(-2),us?['2026-12-04',269.52,null]:['2026-12-07',q.previousClose,null]);
+  assert.equal(new Set(rows.map(r=>r[0])).size,rows.length);
+  assert(rows.every(r=>r[1]>0));
+  storage.set('etf-closes-v1-'+q.code,JSON.stringify([[rows.at(-1)[0],999,99]]));
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(combineHistory(${item},[["${rows.at(-1)[0]}",888,88]]).at(-1))`)),rows.at(-1));
+  assert.equal(run(`cls(${q.changePercent})`),us?'down':'up');
+  if(us) {
+    assert.equal(raw.iopv,null);
+    assert(rows.every(r=>r[2]===null));
+    assert.equal(run(`readIopvArchive(${item}).length`),0);
+    assert.equal(run(`getArchivedCloseIopv(${item},"2026-12-07")`),null);
+    assert.equal(rows.filter(r=>r[0]==='2026-12-08').length,0);
+    continue;
+  }
+  assert.equal(raw.iopv,q.iopv);
+  assert.equal(cand.quoteTime,q.quoteTime);
+  const archived=JSON.parse(run(`JSON.stringify(getArchivedCloseIopv(${item},"2026-12-08"))`));
+  assert.deepEqual(archived,[q.quoteTime,q.price,q.iopv]);
+  assert(Date.parse(q.quoteTime.replace(' ','T')+'+08:00')<=close1208Now);
+  assert(close1208Now-Date.parse(q.quoteTime.replace(' ','T')+'+08:00')<180000);
+  assert.equal(((q.price/q.iopv-1)*100).toFixed(2),q.premium);
+  const selected=JSON.parse(run(`JSON.stringify(selectNavForTest(${item},{"${q.code}":${JSON.stringify(raw)}}))`));
+  assert.equal(selected.nav,q.iopv);
+  assert.equal(selected.navIsCloseIopv,true);
+  assert.equal(selected.navIsLatest,false);
+  assert.equal(selected.navIsHaltIopv,false);
+  assert.equal(selected.navFallbackDate,q.quoteTime);
+  const fallback=JSON.parse(run(`JSON.stringify(selectNavForTest(${item},{"${q.code}":${JSON.stringify({...raw,iopv:null})}}))`));
+  assert.equal(fallback.nav,q.iopv);
+  assert.equal(fallback.navIsCloseIopv,true);
+  assert.equal(fallback.navIsLatest,false);
+  assert.equal(fallback.navFallbackDate,q.quoteTime);
+  const dated=close1208.publishedNav[q.code];
+  assert.equal(dated.date,'2026-12-04');
+  assert.equal(dated.nav,navCache[q.code].nav);
+  assert.notEqual(q.iopv,dated.nav);
+  const refs=JSON.parse(run(`JSON.stringify(buildHistoricalReferenceRows(combineHistory(${item},[]),getStaticPublishedNavRows("${q.code}")))`));
+  assert(Math.abs(refs.at(-1)[2]-(q.price/dated.nav-1)*100)<1e-9);
+  assert(Math.abs(refs.at(-1)[2]-(q.price/q.iopv-1)*100)>0.1);
+  // Later poisoned browser IOPV cannot overwrite an independently collected patrol close.
+  storage.set('etf-iopv-v1-'+q.code,JSON.stringify([['2026-12-08 15:14:00',999,9,{source:'tencent-iopv-v2',navTime:'2026-12-08 15:14:00',collectedAt:'2026-12-08T07:14:01Z'}]]));
+  assert.deepEqual(JSON.parse(run(`JSON.stringify(getArchivedCloseIopv(${item},"2026-12-08",new Date("2026-12-08T07:15:00Z")))`)),archived);
+}
+context.Date=close1208PrevDate;
+storage.clear();
+console.log(`PASS: December 8 close — ${assertionCount} assertions; fixed targets; 225 A-share closes through 12/08, 234 real QQQM closes through 12/07; fresh raw IOPV, dated NAV, cache protection, OHLC and colors`);
