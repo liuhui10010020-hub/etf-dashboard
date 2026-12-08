@@ -191,7 +191,15 @@ async function loadHistoryAndRender(item) {
   const cached = typeof getLatestStaticNavSnapshot === 'function' ? getLatestStaticNavSnapshot(item.code) : null;
   const staticNavRows = typeof getStaticPublishedNavRows === 'function' ? getStaticPublishedNavRows(item.code) : [];
   const navMap = new Map(staticNavRows.length ? staticNavRows : (cached ? [[cached.date, cached.nav]] : []));
-  liveNavRows.forEach(row => navMap.set(row[0], row[1]));
+  liveNavRows.forEach(row => {
+    if (!Array.isArray(row) || !/^\d{4}-\d{2}-\d{2}$/.test(row[0]) ||
+        row[0] < '2026-01-01' || row[0] > getMarketDate(item) ||
+        !isChinaTradingDate(row[0]) || !validPositive(Number(row[1]))) return;
+    // Checked unit NAV has priority: a remote correction must not silently shift the reference curve.
+    if (!navMap.has(row[0])) navMap.set(row[0], Number(row[1]));
+    else if (Math.abs(navMap.get(row[0]) - Number(row[1])) > 0.00005)
+      console.warn('Published NAV conflict; retaining verified value:', item.code, row[0]);
+  });
   const officialNavRows = Array.from(navMap).sort((a,b) => a[0].localeCompare(b[0]));
   item.officialNavRows = officialNavRows;
   const rows = buildHistoricalReferenceRows(combineHistory(item, []), officialNavRows);

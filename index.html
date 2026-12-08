@@ -731,6 +731,8 @@ function fetchTencentQuotes(items, cb) {
             f60: parseFloat(pts[4]),
             f46: parseFloat(pts[5]),
             f47: parseFloat(pts[6]),
+            // Tencent A-share amount is in ten-thousand CNY; keep the normalized field in CNY.
+            f48: !p.isUsStock ? parseFloat(pts[37]) * 10000 : null,
             f44: parseFloat(pts[33]),
             f45: parseFloat(pts[34]),
             f170: parseFloat(pts[32]),

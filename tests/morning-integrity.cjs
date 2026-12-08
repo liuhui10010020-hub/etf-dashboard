@@ -137,3 +137,47 @@ run('fetchAll()');
 assert.equal(attempts,2);
 timers.clear();
 console.log('PASS: morning cold-start, fixed targets, dated NAV, IOPV provenance, real parser, refresh recovery');
+
+// A-share field offsets are checked against real raw responses, not pre-normalized mocks.
+const aItems=fixture.quotes.filter(q=>q.code!=='QQQM');
+ctx.document.head={appendChild:script=>{
+  for(const q of aItems) ctx.window['v_'+(q.code==='513390'?'sh':'sz')+q.code]=fixture.rawAshares[q.code];
+  script.onload();
+}};
+run('fetchTencentQuotes([{code:"513390",market:"SH"},{code:"159655",market:"SZ"},{code:"159501",market:"SZ"}],capture)');
+for(const q of aItems) {
+  const raw=parsed[q.code];
+  assert.equal(raw.f43,q.price);
+  assert.equal(raw.f60,q.previousClose);
+  assert.equal(raw.f47,q.volume);
+  assert.equal(raw.status,q.status);
+  assert.equal(raw.iopv,q.iopv);
+  assert.equal(raw.f48,Number(fixture.rawAshares[q.code].split('~')[37])*10000);
+  const candidate=json(`createQuoteCandidate({code:"${q.code}"},${JSON.stringify(raw)},"tencent")`);
+  assert.equal(candidate.quoteTime,q.quoteTime);
+  assert.equal(candidate.suspended,q.status==='S');
+  assert.equal(candidate.noTrades,q.status==='S');
+  assert.equal(candidate.stale,q.status==='S');
+}
+assert.equal(timers.size,0);
+console.log('PASS: three real A-share raw payloads — status offset, IOPV offset, amount units, OHLC and freshness');
+
+// A checked unit NAV cannot be silently replaced by a conflicting remote value.
+(async()=>{
+  ctx.renderStaticHistory=()=>true;
+  ctx.renderChart=(_item,rows)=>{ctx.capturedRows=rows;};
+  ctx.loadOfficialNavHistory=()=>Promise.resolve([
+    ['2026-12-03',2.0694],['2026-12-04',2.0000],
+    ['2026-12-05',2.2],['2026-12-09',2.3],['bad-date',2.4],['2026-12-07',1.9837]
+  ]);
+  const item={code:'513390'};
+  ctx.auditItem=item;
+  await run('loadHistoryAndRender(auditItem)');
+  const dated=JSON.parse(JSON.stringify(item.officialNavRows));
+  assert.equal(dated.find(row=>row[0]==='2026-12-04')[1],2.0161);
+  assert.equal(dated.at(-1)[0],'2026-12-07');
+  assert.equal(dated.at(-1)[1],1.9837);
+  assert(!dated.some(row=>['2026-12-05','2026-12-09','bad-date'].includes(row[0])));
+  assert.equal(ctx.capturedRows.at(-1)[0],'2026-12-07');
+  console.log('PASS: remote NAV conflict, non-trading date and future date cannot overwrite verified references');
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -88,6 +88,7 @@ for (const [code,nav12,nav13,nav25] of [['513390',2.1238,2.0974,1.9536],['159655
   assert.equal(navCache[code].date,'2026-12-04');
   const expectedNav30 = {'513390':2.0161,'159655':1.7731,'159501':1.6874};
   assert.equal(navCache[code].nav,expectedNav30[code]);
+  assert.deepEqual(Array.from(datedNavCache[code].at(-1)),[navCache[code].date,navCache[code].nav]);
   const rows = JSON.parse(run(`JSON.stringify(getStaticHistory({code:'${code}'}))`));
   for(const [date,nav] of [['2026-11-12',nav12],['2026-11-13',nav13]]) {
     const row=rows.find(r=>r[0]===date);
