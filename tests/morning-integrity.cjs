@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname,'..');
 const html = fs.readFileSync(path.join(root,'index.html'),'utf8');
-const fixture = JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/morning-2026-12-08.json'),'utf8'));
+const fixture = JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/morning-2026-12-09.json'),'utf8'));
 const checked = Date.parse(fixture.checkedAt);
 class FixedDate extends Date {
   constructor(...args) { super(...(args.length ? args : [checked])); }
@@ -168,7 +168,7 @@ console.log('PASS: three real A-share raw payloads — status offset, IOPV offse
   ctx.renderChart=(_item,rows)=>{ctx.capturedRows=rows;};
   ctx.loadOfficialNavHistory=()=>Promise.resolve([
     ['2026-12-03',2.0694],['2026-12-04',2.0000],
-    ['2026-12-05',2.2],['2026-12-09',2.3],['bad-date',2.4],['2026-12-07',1.9837]
+    ['2026-12-05',2.2],['2026-12-10',2.3],['bad-date',2.4],['2026-12-07',1.9837]
   ]);
   const item={code:'513390'};
   ctx.auditItem=item;
@@ -176,8 +176,8 @@ console.log('PASS: three real A-share raw payloads — status offset, IOPV offse
   const dated=JSON.parse(JSON.stringify(item.officialNavRows));
   assert.equal(dated.find(row=>row[0]==='2026-12-04')[1],2.0161);
   assert.equal(dated.at(-1)[0],'2026-12-07');
-  assert.equal(dated.at(-1)[1],1.9837);
-  assert(!dated.some(row=>['2026-12-05','2026-12-09','bad-date'].includes(row[0])));
-  assert.equal(ctx.capturedRows.at(-1)[0],'2026-12-07');
+  assert.equal(dated.at(-1)[1],fixture.publishedNav['513390'].nav);
+  assert(!dated.some(row=>['2026-12-05','2026-12-10','bad-date'].includes(row[0])));
+  assert.equal(ctx.capturedRows.at(-1)[0],fixture.expectedHistory.ashareLastDate);
   console.log('PASS: remote NAV conflict, non-trading date and future date cannot overwrite verified references');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -22,9 +22,9 @@ function combineHistory(item, rows, now = new Date()) {
     '513390': [['2026-11-05',2.410],['2026-11-06',2.332],['2026-11-09',2.325],['2026-11-10',2.409],['2026-11-11',2.442],['2026-11-12',2.424],['2026-11-13',2.435],['2026-11-16',2.380],['2026-11-17',2.351],['2026-11-18',2.369],['2026-11-19',2.384],['2026-11-20',2.273],['2026-11-23',2.241],['2026-11-24',2.321],['2026-11-25',2.231],['2026-11-26',2.271],['2026-11-27',2.344],['2026-11-30',2.376],['2026-12-01',2.366],['2026-12-02',2.375],['2026-12-03',2.394],['2026-12-04',2.355],['2026-12-07',2.318],['2026-12-08',2.340]],
     '159655': [['2026-11-05',1.998],['2026-11-06',1.936],['2026-11-09',1.949],['2026-11-10',1.995],['2026-11-11',2.001],['2026-11-12',1.999],['2026-11-13',2.004],['2026-11-16',1.970],['2026-11-17',1.937],['2026-11-18',1.941],['2026-11-19',1.941],['2026-11-20',1.854],['2026-11-23',1.845],['2026-11-24',1.898],['2026-11-25',1.854],['2026-11-26',1.873],['2026-11-27',1.926],['2026-11-30',1.929],['2026-12-01',1.918],['2026-12-02',1.930],['2026-12-03',1.954],['2026-12-04',1.923],['2026-12-07',1.910],['2026-12-08',1.927]],
     '159501': [['2026-11-05',2.132],['2026-11-06',2.069],['2026-11-09',2.055],['2026-11-10',2.110],['2026-11-11',2.123],['2026-11-12',2.107],['2026-11-13',2.107],['2026-11-16',2.070],['2026-11-17',2.047],['2026-11-18',2.048],['2026-11-19',2.056],['2026-11-20',1.966],['2026-11-23',1.939],['2026-11-24',2.013],['2026-11-25',1.939],['2026-11-26',1.964],['2026-11-27',2.019],['2026-11-30',2.041],['2026-12-01',2.029],['2026-12-02',2.036],['2026-12-03',2.049],['2026-12-04',2.019],['2026-12-07',1.996],['2026-12-08',2.011]],
-    // QQQM's own Tencent regular-session closes, including the 12/07 16:00:01 ET print verified on 12/08 morning.
-    'QQQM': [['2026-11-17',270.42],['2026-11-18',271.58],['2026-11-19',265.64],['2026-11-20',251.23],['2026-11-23',267.97],['2026-11-24',262.78],['2026-11-25',261.05],['2026-11-27',268.05],['2026-11-30',270.85],['2026-12-01',275.85],['2026-12-02',274.35],['2026-12-03',276.83],['2026-12-04',269.52],['2026-12-07',265.27]]
-  }; // Completed A-share closes through 2026-12-08 and QQQM's own regular closes through 12/07. Not IOPV or extended-session prices.
+    // QQQM's own Tencent regular-session closes, including the 12/08 16:00:01 ET print verified on 12/09 morning.
+    'QQQM': [['2026-11-17',270.42],['2026-11-18',271.58],['2026-11-19',265.64],['2026-11-20',251.23],['2026-11-23',267.97],['2026-11-24',262.78],['2026-11-25',261.05],['2026-11-27',268.05],['2026-11-30',270.85],['2026-12-01',275.85],['2026-12-02',274.35],['2026-12-03',276.83],['2026-12-04',269.52],['2026-12-07',265.27],['2026-12-08',267.53]]
+  }; // Completed A-share and QQQM own regular closes through 2026-12-08. Not IOPV or extended-session prices.
   const map = new Map(sanitizeHistory(item, getStaticHistory(item), now).map(r => [r[0], r]));
   const mergeRow = row => {
     const old = map.get(row[0]);
@@ -144,7 +144,7 @@ function readIopvArchive(item, now = new Date()) {
     const quoteMs = Date.parse(row[0].replace(' ', 'T') + '+08:00');
     const collectedMs = meta && Date.parse(meta.collectedAt);
     const checkedClose = meta && meta.source === 'tencent-iopv-v2' && typeof meta.navTime === 'string' &&
-      meta.navTime.slice(0,10) === row[0].slice(0,10) && Number.isFinite(navMs) && Number.isFinite(collectedMs) &&
+      meta.navTime === row[0] && Number.isFinite(navMs) && Number.isFinite(collectedMs) &&
       Math.abs(navMs - quoteMs) <= 180000 && collectedMs >= quoteMs && collectedMs - quoteMs <= 180000 &&
       collectedMs <= now.getTime();
     return minutes >= 570 && minutes <= 935 &&
@@ -176,6 +176,8 @@ function recordIopv(item, quote, now = new Date()) {
       navStamp.slice(0,10) !== today || !Number.isFinite(sourceTime) || !Number.isFinite(navTime) ||
       sourceTime > now.getTime() || navTime > now.getTime() || minutes < 570 || minutes > 935 ||
       Math.abs(navTime - sourceTime) > 180000 || now.getTime() - sourceTime > 180000) return;
+  // An archived IOPV cannot be paired with a newer price and relabelled as a new sample.
+  if (navStamp !== quote.quoteTime) return;
   const rows = readIopvArchive(item, now);
   const row = [quote.quoteTime, quote.f43, item.nav,
     {source:'tencent-iopv-v2', navTime:navStamp, collectedAt:now.toISOString()}];
