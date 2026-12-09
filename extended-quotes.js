@@ -57,4 +57,19 @@ function getExtendedSnapshot(item, regular, now = new Date()) {
       minutes >= 240 && minutes < 570) return snapshot;
   return null;
 }
-Object.assign(window, {getExtendedSnapshot});
+// Which US extended window is open right now (New York clock): 'before' 04:00-09:30,
+// 'after' from the regular close, 'off' outside both or on a non-trading day.
+function getExtendedSessionState(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  }).formatToParts(now);
+  const part = type => parts.find(value => value.type === type).value;
+  const date = `${part('year')}-${part('month')}-${part('day')}`;
+  if (!isUsTradingDate(date)) return 'off';
+  const minutes = Number(part('hour')) * 60 + Number(part('minute'));
+  if (minutes >= 240 && minutes < 570) return 'before';
+  if (minutes >= getSessionCloseMinutes({isUsStock:true}, date) && minutes < 1200) return 'after';
+  return 'off';
+}
+Object.assign(window, {getExtendedSnapshot, getExtendedSessionState});

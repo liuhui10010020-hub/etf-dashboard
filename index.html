@@ -585,7 +585,11 @@ function applyLive(p, d, archive = true){
         extCgEl.textContent = extChg === null ? '--' : arrow(extChg) + Math.abs(extChg).toFixed(2) + '%';
         extCgEl.className = 'v ' + cls(extChg);
       } else {
-        extPxEl.textContent = '--（源未提供匹配交易日的扩展报价）';
+        // No quote is only "missing" inside an open pre/post window; otherwise say so plainly.
+        const extState = typeof getExtendedSessionState === 'function' ? getExtendedSessionState() : '';
+        extPxEl.textContent = extState === 'off'
+          ? '--（当前非盘前/盘后时段）'
+          : '--（源未提供匹配时段的扩展报价）';
         extCgEl.textContent = '--';
         extCgEl.className = 'v';
       }
