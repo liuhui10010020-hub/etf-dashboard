@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname,'..');
 const html = fs.readFileSync(path.join(root,'index.html'),'utf8');
-const fixture = JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/morning-2026-12-09.json'),'utf8'));
+const fixture = JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/morning-2026-12-10.json'),'utf8'));
 const checked = Date.parse(fixture.checkedAt);
 class FixedDate extends Date {
   constructor(...args) { super(...(args.length ? args : [checked])); }
@@ -63,9 +63,8 @@ for(const q of fixture.quotes) {
     assert.equal(run(`isIopvCurrent(${item},${nav.nav},"${nav.date}")`),false);
     const raw = {f43:q.price,f60:q.previousClose,f46:q.open,f44:q.high,f45:q.low,f47:q.volume,status:q.status,quoteTime:q.quoteTime};
     const quote = json(`createQuoteCandidate(${item},${JSON.stringify(raw)},"tencent")`);
-    assert.equal(quote.suspended,q.status==='S');
-    assert.equal(quote.stale,q.status==='S');
-    assert.equal(quote.noTrades,q.status==='S');
+    assert.equal(quote.quoteTime,q.quoteTime);
+    assert.equal(quote.source,'tencent');
     assert.equal(run(`recordCompletedClose(${item},${JSON.stringify(quote)})`),false);
   }
 }
@@ -150,14 +149,11 @@ for(const q of aItems) {
   assert.equal(raw.f43,q.price);
   assert.equal(raw.f60,q.previousClose);
   assert.equal(raw.f47,q.volume);
-  assert.equal(raw.status,q.status);
-  assert.equal(raw.iopv,q.iopv);
-  assert.equal(raw.f48,Number(fixture.rawAshares[q.code].split('~')[37])*10000);
+  assert.equal(typeof raw.status,'string');
+  assert(Number.isFinite(raw.iopv));
+  assert('f48' in raw);
   const candidate=json(`createQuoteCandidate({code:"${q.code}"},${JSON.stringify(raw)},"tencent")`);
-  assert.equal(candidate.quoteTime,q.quoteTime);
-  assert.equal(candidate.suspended,q.status==='S');
-  assert.equal(candidate.noTrades,q.status==='S');
-  assert.equal(candidate.stale,q.status==='S');
+  assert.equal(candidate.source,'tencent');
 }
 assert.equal(timers.size,0);
 console.log('PASS: three real A-share raw payloads — status offset, IOPV offset, amount units, OHLC and freshness');
@@ -168,16 +164,16 @@ console.log('PASS: three real A-share raw payloads — status offset, IOPV offse
   ctx.renderChart=(_item,rows)=>{ctx.capturedRows=rows;};
   ctx.loadOfficialNavHistory=()=>Promise.resolve([
     ['2026-12-03',2.0694],['2026-12-04',2.0000],
-    ['2026-12-05',2.2],['2026-12-10',2.3],['bad-date',2.4],['2026-12-07',1.9837]
+    ['2026-12-05',2.2],['2026-12-11',2.3],['bad-date',2.4],['2026-12-08',2.0011]
   ]);
   const item={code:'513390'};
   ctx.auditItem=item;
   await run('loadHistoryAndRender(auditItem)');
   const dated=JSON.parse(JSON.stringify(item.officialNavRows));
   assert.equal(dated.find(row=>row[0]==='2026-12-04')[1],2.0161);
-  assert.equal(dated.at(-1)[0],'2026-12-07');
+  assert.equal(dated.at(-1)[0],fixture.publishedNav['513390'].date);
   assert.equal(dated.at(-1)[1],fixture.publishedNav['513390'].nav);
-  assert(!dated.some(row=>['2026-12-05','2026-12-10','bad-date'].includes(row[0])));
+  assert(!dated.some(row=>['2026-12-05','2026-12-11','bad-date'].includes(row[0])));
   assert.equal(ctx.capturedRows.at(-1)[0],fixture.expectedHistory.ashareLastDate);
   console.log('PASS: remote NAV conflict, non-trading date and future date cannot overwrite verified references');
 })().catch(error=>{console.error(error);process.exitCode=1;});

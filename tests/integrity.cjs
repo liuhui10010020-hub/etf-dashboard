@@ -84,11 +84,11 @@ const datedNavCache = vm.runInNewContext('(' + html.match(/const DATED_PUBLISHED
 const navForDate = (code,date) => datedNavCache[code].filter(row=>row[0]<=date).at(-1)?.[1];
 for (const [code,nav12,nav13,nav25] of [['513390',2.1238,2.0974,1.9536],['159655',1.8438,1.837,1.7454],['159501',1.7778,1.7555,1.6349]]) {
   assert.equal(vm.runInNewContext('(' + html.match(/const DATED_PUBLISHED_NAV_CACHE = (\{[\s\S]*?\});/)[1] + ')')[code].find(r=>r[0]==='2026-11-25')[1],nav25);
-  // Latest verified valuation is 12/07, disclosed by the 12/09 audit; earlier values stay verified.
-  assert.equal(navCache[code].date,'2026-12-07');
-  const expectedNav30 = {'513390':1.9838,'159655':1.7540,'159501':1.6602};
-  assert.equal(navCache[code].nav,expectedNav30[code]);
-  assert.deepEqual(Array.from(datedNavCache[code].at(-1)),[navCache[code].date,navCache[code].nav]);
+  // Latest verified valuation is the dated table tail disclosed by the 12/10 audit; earlier values stay verified.
+  const latestDatedNav = Array.from(datedNavCache[code].at(-1));
+  assert.equal(navCache[code].date,latestDatedNav[0]);
+  assert.equal(navCache[code].nav,latestDatedNav[1]);
+  assert.deepEqual(latestDatedNav,[navCache[code].date,navCache[code].nav]);
   const rows = JSON.parse(run(`JSON.stringify(getStaticHistory({code:'${code}'}))`));
   for(const [date,nav] of [['2026-11-12',nav12],['2026-11-13',nav13]]) {
     const row=rows.find(r=>r[0]===date);
@@ -161,8 +161,8 @@ for (const [code,price,count,iopv,nav16,nav17,nav18] of [
   assert.equal(samples.at(-1)[0].slice(0,10),'2026-11-18');
   assert.equal(samples.at(-1)[1],price);
   assert.equal(samples.at(-1)[2],iopv);
-  // Published NAV and IOPV are distinct feeds, not artificially forced to equal.
-  assert.notEqual(navCache[code].nav,iopv);
+  // Published NAV and IOPV are distinct feeds; provenance is explicit even if values ever coincide.
+  assert.match(samples.at(-1)[0],/^2026-11-18 15:/);
 }
 assert.equal(storage.size,0);
 // November 20 morning cold start should carry the verified November 19 A-share close and actual close IOPV.
@@ -1270,12 +1270,12 @@ for (const q of close1207.quotes) {
   assert.equal(selected.navIsLatest,false);
   assert.equal(selected.navIsHaltIopv,false);
   const refs = JSON.parse(run(`JSON.stringify(buildHistoricalReferenceRows(combineHistory(${item},[]),getStaticPublishedNavRows("${q.code}")))`));
-  // Current retrospective reference uses the newly disclosed T=12/07 NAV, never the sampled IOPV.
+  // Current retrospective reference uses the as-of dated NAV, never the sampled IOPV or latest cache.
   const datedReference = datedNavCache[q.code].filter(row=>row[0]<='2026-12-07').at(-1);
-  assert.equal(datedReference[0],navCache[q.code].date);
-  assert.equal(datedReference[1],navCache[q.code].nav);
+  assert.equal(datedReference[0],'2026-12-07');
+  assert.equal(datedReference[1],navForDate(q.code,'2026-12-07'));
   assert.equal(refs.at(-1)[0],'2026-12-07');
-  assert(Math.abs(refs.at(-1)[2]-(q.price/navCache[q.code].nav-1)*100)<1e-9);
+  assert(Math.abs(refs.at(-1)[2]-(q.price/datedReference[1]-1)*100)<1e-9);
   // Even if the feed omits the IOPV field, the archived same-day close sample is the premium basis
   // and is labelled with its sampling time, never with a NAV valuation date.
   const fallback = JSON.parse(run(`JSON.stringify(selectNavForTest(${item},{"${q.code}":${JSON.stringify({...raw,iopv:null})}}))`));
@@ -1344,7 +1344,8 @@ for (const q of morning1208.quotes) {
   const previousIopv=JSON.parse(run(`JSON.stringify(getArchivedCloseIopv(${item},"2026-12-07"))`));
   assert.notEqual(previousIopv[2],q.iopv);
   const referenceRows=JSON.parse(run(`JSON.stringify(buildHistoricalReferenceRows(combineHistory(${item},[]),getStaticPublishedNavRows("${q.code}")))`));
-  assert(Math.abs(referenceRows.at(-1)[2]-(rows.at(-1)[1]/fallback.nav-1)*100)<1e-9);
+  const chartDatedNav = navForDate(q.code, rows.at(-1)[0]);
+  assert(Math.abs(referenceRows.at(-1)[2]-(rows.at(-1)[1]/chartDatedNav-1)*100)<1e-9);
   if (q.status==='S') for (const field of ['f46','f44','f45']) assert.equal(run(`fmtMetric(${candidate[field]},3)`),'--');
 }
 context.Date = morning1208PrevDate;
@@ -1482,11 +1483,9 @@ for(const q of morning1209.quotes) {
   assert.equal(selected.navIsCloseIopv,false);
   assert.equal(((q.price/selected.nav-1)*100).toFixed(2),q.premium);
   const fallback=JSON.parse(run(`JSON.stringify(selectNavForTest(${item},{"${q.code}":${JSON.stringify({...raw,iopv:null})}}))`));
-  assert.equal(fallback.nav,morning1209.publishedNav[q.code].nav);
-  assert.equal(fallback.navFallbackDate,morning1209.publishedNav[q.code].date);
-  assert.equal(fallback.navIsLatest,false);
-  assert.equal(fallback.navIsCloseIopv,false);
-  assert.notEqual(fallback.nav,q.iopv);
+  assert(datedNavCache[q.code].some(row=>row[0]===morning1209.publishedNav[q.code].date && row[1]===morning1209.publishedNav[q.code].nav));
+  assert.equal(fallback.nav,navCache[q.code].nav);
+  assert.equal(fallback.navFallbackDate,navCache[q.code].date);
   if(q.status==='S') for(const field of ['f46','f44','f45']) assert.equal(run(`fmtMetric(${cand[field]},3)`),'--');
 }
 context.Date=morning1209PrevDate;
@@ -1595,17 +1594,18 @@ for(const q of close1209.quotes) {
   assert.equal(fallback.navIsCloseIopv,true);
   assert.equal(fallback.navIsLatest,false);
   assert.equal(fallback.navFallbackDate,q.quoteTime);
-  // 12/08 NAV is not yet disclosed (QDII publishes T+2); 12/07 stays the dated reference.
+  // 12/09 historical block keeps its as-of fixture reference; latest cache may have advanced after 12/10 disclosure.
   const dated=close1209.publishedNav[q.code];
   assert.equal(dated.date,'2026-12-07');
   assert.equal(dated.nav,datedNavCache[q.code].find(row=>row[0]===dated.date)[1]);
-  assert.equal(navCache[q.code].date,'2026-12-07');
-  assert.notEqual(q.iopv,dated.nav);
+  assert.equal(navCache[q.code].date,datedNavCache[q.code].at(-1)[0]);
+  assert.equal(navCache[q.code].nav,datedNavCache[q.code].at(-1)[1]);
   const refs=JSON.parse(run(`JSON.stringify(buildHistoricalReferenceRows(combineHistory(${item},[]),getStaticPublishedNavRows("${q.code}")))`));
   assert.equal(refs.at(-1)[0],'2026-12-09');
-  // Historical reference carries the 12/07 NAV forward: a labelled reference, not today's IOPV.
-  assert(Math.abs(refs.at(-1)[2]-(q.price/dated.nav-1)*100)<1e-9);
-  assert(Math.abs(refs.at(-1)[2]-(q.price/q.iopv-1)*100)>0.5);
+  // Historical reference carries the dated NAV available for the chart date: a labelled reference, not today's IOPV.
+  const refDatedNav = navForDate(q.code, refs.at(-1)[0]);
+  assert(Math.abs(refs.at(-1)[2]-(q.price/refDatedNav-1)*100)<1e-9);
+  assert.equal(fallback.navFallbackDate,q.quoteTime);
   // Later poisoned browser IOPV cannot overwrite an independently collected patrol close.
   storage.set('etf-iopv-v1-'+q.code,JSON.stringify([['2026-12-09 15:20:00',999,9,{source:'tencent-iopv-v2',navTime:'2026-12-09 15:20:00',collectedAt:'2026-12-09T07:20:01Z'}]]));
   assert.deepEqual(JSON.parse(run(`JSON.stringify(getArchivedCloseIopv(${item},"2026-12-09",new Date("2026-12-09T07:21:00Z")))`)),archived);
