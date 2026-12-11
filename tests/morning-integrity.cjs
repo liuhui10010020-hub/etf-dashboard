@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname,'..');
 const html = fs.readFileSync(path.join(root,'index.html'),'utf8');
-const fixture = JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/morning-2026-12-10.json'),'utf8'));
+const fixture = JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/morning-2026-12-11.json'),'utf8'));
 const checked = Date.parse(fixture.checkedAt);
 class FixedDate extends Date {
   constructor(...args) { super(...(args.length ? args : [checked])); }
@@ -34,6 +34,7 @@ assert.deepEqual(json('ETF_TARGET_CODES'),fixture.fixedTargets);
 assert.deepEqual(json('PORTFOLIO.map(p=>p.code)'),fixture.fixedTargets);
 assert.equal(run('PORTFOLIO.filter(p=>!p.isCompare).reduce((sum,p)=>sum+p.totalAmt,0)'),650099);
 assert.equal(run('PORTFOLIO.find(p=>p.code==="QQQM").totalVol'),0);
+assert.equal(run('PORTFOLIO.find(p=>p.code==="QQQM").isCompare'),true);
 assert.equal(run('PORTFOLIO.find(p=>p.code==="QQQM").isUsStock'),true);
 assert.equal(storage.size,0);
 for(const q of fixture.quotes) {
@@ -43,6 +44,8 @@ for(const q of fixture.quotes) {
   assert.equal(rows.at(-1)[0],q.code==='QQQM'?fixture.expectedHistory.usLastDate:fixture.expectedHistory.ashareLastDate);
   assert.equal(new Set(rows.map(row=>row[0])).size,rows.length);
   assert(rows.every(row=>row[1]>0));
+  // The last completed A-share session (2026-12-10) must keep its verified close, not today's halt price.
+  if(q.code!=='QQQM') assert.equal(rows.at(-1)[1],{'513390':2.312,'159655':1.948,'159501':1.986}[q.code]);
   if(q.code==='QQQM') {
     assert.equal(rows.at(-1)[0],run('getExpectedUsCloseDate()'));
     assert.equal(rows.at(-1)[1],q.price);
@@ -164,7 +167,7 @@ console.log('PASS: three real A-share raw payloads — status offset, IOPV offse
   ctx.renderChart=(_item,rows)=>{ctx.capturedRows=rows;};
   ctx.loadOfficialNavHistory=()=>Promise.resolve([
     ['2026-12-03',2.0694],['2026-12-04',2.0000],
-    ['2026-12-05',2.2],['2026-12-11',2.3],['bad-date',2.4],['2026-12-08',2.0011]
+    ['2026-12-05',2.2],['2026-12-14',2.3],['bad-date',2.4],['2026-12-08',2.0011]
   ]);
   const item={code:'513390'};
   ctx.auditItem=item;
@@ -173,7 +176,7 @@ console.log('PASS: three real A-share raw payloads — status offset, IOPV offse
   assert.equal(dated.find(row=>row[0]==='2026-12-04')[1],2.0161);
   assert.equal(dated.at(-1)[0],fixture.publishedNav['513390'].date);
   assert.equal(dated.at(-1)[1],fixture.publishedNav['513390'].nav);
-  assert(!dated.some(row=>['2026-12-05','2026-12-11','bad-date'].includes(row[0])));
+  assert(!dated.some(row=>['2026-12-05','2026-12-14','bad-date'].includes(row[0])));
   assert.equal(ctx.capturedRows.at(-1)[0],fixture.expectedHistory.ashareLastDate);
   console.log('PASS: remote NAV conflict, non-trading date and future date cannot overwrite verified references');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -126,6 +126,8 @@ assert.equal((html.match(/src="(?:quote-integrity|history-integrity|extended-quo
 const scriptTags = Array.from(html.matchAll(/(?:quote-integrity|history-integrity|extended-quotes)\.js\?v=([^\"]+)/g), m => m[1]);
 assert.equal(scriptTags.length,3);
 assert.equal(new Set(scriptTags).size,1);
+// This patrol ships 12/11 morning assets; a stale or future version tag must fail loudly.
+assert.equal(scriptTags[0],'20261211-morning');
 assert(scriptTags[0].slice(0,8) >= '20261203');
 assert(!html.includes('price:684.000'));
 assert(html.includes("code:'QQQM', secid:'105.QQQM'") && !html.includes("code:'QQQ', secid:'105.QQQ'"));
@@ -1432,7 +1434,8 @@ for(const q of close1208.quotes) {
   assert.notEqual(q.iopv,dated.nav);
   const refs=JSON.parse(run(`JSON.stringify(buildHistoricalReferenceRows(combineHistory(${item},[]),getStaticPublishedNavRows("${q.code}")))`));
   // Retrospective references may be revised by newly disclosed NAV, not by live IOPV.
-  assert(Math.abs(refs.at(-1)[2]-(q.price/navCache[q.code].nav-1)*100)<1e-9);
+  // A frozen 12/08 curve must use the NAV disclosed for 12/08, never a later 12/09 value.
+  assert(Math.abs(refs.at(-1)[2]-(q.price/navForDate(q.code,refs.at(-1)[0])-1)*100)<1e-9);
   // Equal numbers are possible across independent sources; verify provenance, not inequality.
   assert.notEqual(archived[0],navCache[q.code].date);
   // Later poisoned browser IOPV cannot overwrite an independently collected patrol close.
