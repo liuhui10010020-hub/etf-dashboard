@@ -209,7 +209,7 @@ function quoteNote(p, d) {
   if (p.navIsLunchIopv) return '午间休市 · 最后实采IOPV参考（非实时，估值时点未提供）' + time;
   // A-share close: the 15:00 print is a completed session, never a real-time quote.
   if (d.sessionState === 'closed') {
-    return (p.navIsCloseIopv ? '当日收盘报价 · 收盘IOPV口径（接口响应时间，非实时成交）'
+    return (p.navIsCloseIopv ? '当日收盘报价 · 收盘IOPV口径（接口响应时间，非实时成交） · 实采字段78，IOPV独立估值时点未提供'
       : '当日收盘报价（接口响应时间，非实时成交）') + time;
   }
   return (p.navIsCloseIopv ? '收盘报价（接口响应时间）' : '有效报价') + time;

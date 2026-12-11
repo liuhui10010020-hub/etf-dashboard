@@ -242,9 +242,9 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
   }
 })();
 </script>
-<script src="quote-integrity.js?v=20261211-morning"></script>
-<script src="history-integrity.js?v=20261211-morning"></script>
-<script src="extended-quotes.js?v=20261211-morning"></script>
+<script src="quote-integrity.js?v=20261211-close"></script>
+<script src="history-integrity.js?v=20261211-close"></script>
+<script src="extended-quotes.js?v=20261211-close"></script>
 <script>
 window.onerror = function(msg, url, line, _col, _err) { console.error("Global JS Error:", msg, "at line", line); };
 /* global STATIC_HIST_DATA, echarts */
@@ -358,7 +358,7 @@ function navTag(p){
   const isLatest = !!p.navIsLatest && !isLunchIopv;
   const isCloseIopv = !!p.navIsCloseIopv;
   const isHaltIopv = !isLatest && !isCloseIopv && !!p.navIsHaltIopv;
-  const color = (isLatest || isCloseIopv) ? 'var(--live)' : ((isHaltIopv || isLunchIopv) ? 'var(--gold)' : 'var(--txt3)');
+  const color = isLatest ? 'var(--live)' : (isCloseIopv ? 'var(--cyan)' : ((isHaltIopv || isLunchIopv) ? 'var(--gold)' : 'var(--txt3)'));
   const label = isLunchIopv ? '午间实采IOPV参考（非实时）' : (isLatest ? '腾讯IOPV' : (isCloseIopv ? '收盘IOPV' :
     (isHaltIopv ? '实采IOPV参考（估值时点未提供）' : getFallbackNavLabel(p))));
   return `${fmt(p.nav,4)} <span style="color:${color};font-size:10px" id="navd-${p.code}">${label}</span>`;
@@ -689,8 +689,9 @@ function fetchFallbackData(p, cb) {
         let open = parseFloat(parts[1]);
         let high = parseFloat(parts[3]);
         let low = parseFloat(parts[4]);
-        let pre = preK ? parseFloat(preK.split(',')[2]) : (res.data.preKPrice || close);
-        let chg = ((close / pre) - 1) * 100;
+        const previous = preK ? toNum(preK.split(',')[2]) : toNum(res.data.preKPrice);
+        const pre = validPositive(previous) ? previous : null;
+        const chg = validPositive(close) && validPositive(pre) ? ((close / pre) - 1) * 100 : null;
         let fallbackData = {
           f43: close, f44: high, f45: low, f46: open, f60: pre, f170: chg, quoteTime: parts[0]
         };

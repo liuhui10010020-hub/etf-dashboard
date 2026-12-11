@@ -126,8 +126,8 @@ assert.equal((html.match(/src="(?:quote-integrity|history-integrity|extended-quo
 const scriptTags = Array.from(html.matchAll(/(?:quote-integrity|history-integrity|extended-quotes)\.js\?v=([^\"]+)/g), m => m[1]);
 assert.equal(scriptTags.length,3);
 assert.equal(new Set(scriptTags).size,1);
-// This patrol ships 12/11 morning assets; a stale or future version tag must fail loudly.
-assert.equal(scriptTags[0],'20261211-morning');
+// This patrol ships 12/11 closing assets; a stale or future version tag must fail loudly.
+assert.equal(scriptTags[0],'20261211-close');
 assert(scriptTags[0].slice(0,8) >= '20261203');
 assert(!html.includes('price:684.000'));
 assert(html.includes("code:'QQQM', secid:'105.QQQM'") && !html.includes("code:'QQQ', secid:'105.QQQ'"));
@@ -319,10 +319,10 @@ storage.set('etf-closes-v1-QQQM',JSON.stringify([['2026-11-19',1],['2026-11-23',
 assert.equal(run(`combineHistory(us,[["2026-11-23",3]],${atPatrol}).at(-1)[1]`),267.97);
 storage.clear();
 // Only missing dates can be filled by cache; a live sample may update an unverified date.
-// 2026-12-10 is now a verified close date, so the unverified-date probe moves to the next session.
-storage.set('etf-closes-v1-513390','[["2026-12-11",2.4]]');
-assert.equal(run('combineHistory(cn,[["2026-12-11",2.5]],new Date("2026-12-11T07:25:00Z")).at(-1)[1]'),2.5);
-assert.equal(run('combineHistory(cn,[],new Date("2026-12-11T07:25:00Z")).at(-1)[1]'),2.4);
+// 2026-12-11 is now a verified close date; the unverified-date probe uses Monday 12/14.
+storage.set('etf-closes-v1-513390','[["2026-12-14",2.4]]');
+assert.equal(run('combineHistory(cn,[["2026-12-14",2.5]],new Date("2026-12-14T07:25:00Z")).at(-1)[1]'),2.5);
+assert.equal(run('combineHistory(cn,[],new Date("2026-12-14T07:25:00Z")).at(-1)[1]'),2.4);
 assert.equal(run('combineHistory(cn,[["2026-12-01",9.9]],new Date("2026-12-01T07:25:00Z")).at(-1)[1]'),2.366);
 // A verified 12/07 close also rejects cache and live overrides.
 assert.equal(run('combineHistory(cn,[["2026-12-07",9.9]],new Date("2026-12-07T07:25:00Z")).at(-1)[1]'),2.318);
