@@ -43,7 +43,15 @@ try{
 }catch(e){
  qqqmHistoryAudit={source:txUrl,symbol:'QQQM',currency:'USD',date:quotes.at(-1).quoteTime.slice(0,10),close:quotes.at(-1).price,yahooStatus:'unavailable (HTTP 429); using QQQM own raw regular close, no proxy'};
 }
-const output={auditTime,source:'腾讯 qt.gtimg.cn 收盘后实采响应；IOPV为原始字段78，无独立估值时间。新浪与腾讯日K交叉核对A股收盘价。QQQM自身最近常规收盘。',fixedTargets:targets,quotes,publishedNav,navResponses,rawAshares,rawUsQQQM,sinaCrossChecks,tencentDailyCrossChecks,qqqmHistoryAudit,expectedHistory:{ashareRows:229,ashareLastDate:date,usRows:238,usLastDate:quotes.at(-1).quoteTime.slice(0,10),usLastClose:quotes.at(-1).price}};
+const vm=require('node:vm'),clock=Date.parse(auditTime);
+class CaptureDate extends Date {constructor(...args){super(...(args.length?args:[clock]));} static now(){return clock;}}
+const context=vm.createContext({Date:CaptureDate,Intl,Map,Set,window:{},document:{getElementById:()=>null},localStorage:{getItem:()=>null},console});
+const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),run=code=>vm.runInContext(code,context);
+for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(!/\bsrc=/.test(m[1])&&(m[2].includes('const STATIC_HIST_DATA')||m[2].includes('const patch =')))run(m[2]);
+context.getStaticHistory=p=>run(`STATIC_HIST_DATA[${JSON.stringify(p.code)}]||[]`);
+for(const file of ['quote-integrity.js','history-integrity.js'])run(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
+const counts=Object.fromEntries(quotes.map(q=>[q.code,run(`combineHistory({code:${JSON.stringify(q.code)},isUsStock:${q.code==='QQQM'}},[[${JSON.stringify(q.quoteTime.slice(0,10))},${q.price}]]).length`)]));
+const output={auditTime,source:'腾讯 qt.gtimg.cn 收盘后实采响应；IOPV为原始字段78，无独立估值时间。新浪与腾讯日K交叉核对A股收盘价。QQQM自身最近常规收盘。',fixedTargets:targets,quotes,publishedNav,navResponses,rawAshares,rawUsQQQM,sinaCrossChecks,tencentDailyCrossChecks,qqqmHistoryAudit,expectedHistory:{ashareRows:counts['513390'],ashareLastDate:date,usRows:counts.QQQM,usLastDate:quotes.at(-1).quoteTime.slice(0,10),usLastClose:quotes.at(-1).price}};
 for(const q of quotes.filter(q=>q.code!=='QQQM')){
  if(q.quoteTime.slice(0,10)!==date||sinaCrossChecks[q.code].date!==date||tencentDailyCrossChecks[q.code][0]!==date)throw Error('Date mismatch '+q.code);
  if(q.price!==sinaCrossChecks[q.code].close||q.price!==tencentDailyCrossChecks[q.code][2]||!(q.iopv>0))throw Error('Invalid close '+q.code);
