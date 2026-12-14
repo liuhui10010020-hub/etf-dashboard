@@ -157,7 +157,7 @@
     ① <b>现价 / 涨跌幅</b>：东方财富 push2 与腾讯财经双源校验时间及有效性，择新报价，源时间在卡片标注；A股交易时段 9:30–11:30、13:00–15:00，每30秒刷新。QQQM 使用美东时间标注最新报价。<br>
     ② <b>实时估值(IOPV)</b>：采用腾讯财经 IOPV 字段；该字段不提供独立估值时间，卡片标注同行情响应的时间。停牌时该时间是接口响应时间，不是成交时间；即使IOPV有效，停牌参考价计算的溢价仍标为“参考溢价率”，不代表可成交价格。停牌期间只将采集到的 IOPV 用作参考（标注“实采IOPV参考，估值时点未提供”），不以响应时间认证为实时估值；非当日或超时则回退带日期的已公布净值。收盘后使用当日实采IOPV计算并明确标注“收盘溢价率”；缺少当日实采时才使用带日期的已公布净值参考值，不冒充盘中实时估值。<br>
     ③ <b>实时溢价率</b> = 有效现价 / 实时IOPV − 1；任一输入非实时则标为“参考溢价率”。<b>持仓盈亏</b> = 现价×份额−买入金额；表内折算成本 = 买入金额/份额，原始记录成交价保留在单元格提示中；<b>加权买入溢价率</b>使用原始买入溢价率按买入金额加权，不随今日IOPV变化。<br>
-    ④ 无有效成交、报价超时或接口失败时显式标注参考状态；今开 / 最高 / 最低缺失保留“未提供”，不填0，也不捏造为最新价。汇总中如含参考报价，会标注“含参考报价估算”；缺任一持仓价则不显示不完整的总盈亏。<br>
+    ④ 无有效成交、报价超时或接口失败时显式标注参考状态；今开 / 最高 / 最低缺失或无有效成交时显示“--”，不填0，也不捏造为最新价。汇总中如含参考报价，会标注“含参考报价估算”；缺任一持仓价则不显示不完整的总盈亏。<br>
     ⑤ <b>图表口径</b>：蓝线只显示已完成交易日的收盘价，日期与缓存来源明确标注；黄线为历史收盘价相对东方财富基金净值的<b>历史参考溢价率</b>：优先匹配T日估值净值，未披露日沿用前一期；估值日期并非公布时点，该曲线是事后参考、不表示盘中已知或实时IOPV。紫色点线仅记录已核验实采及当前浏览器实采的有效报价与实时IOPV溢价，不补造未采集日期。QQQM 是美国上市ETF，仅作为对比展示，不套用A股QDII的IOPV溢价口径。<br>
     ⑥ 仅供参考，不构成投资建议。来源：东方财富 push2.eastmoney.com、腾讯财经 qt.gtimg.cn / web.ifzq.gtimg.cn。
   </div>
@@ -242,9 +242,9 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
   }
 })();
 </script>
-<script src="quote-integrity.js?v=20261214-morning"></script>
-<script src="history-integrity.js?v=20261214-morning"></script>
-<script src="extended-quotes.js?v=20261214-morning"></script>
+<script src="quote-integrity.js?v=20261214-close"></script>
+<script src="history-integrity.js?v=20261214-close"></script>
+<script src="extended-quotes.js?v=20261214-close"></script>
 <script>
 window.onerror = function(msg, url, line, _col, _err) { console.error("Global JS Error:", msg, "at line", line); };
 /* global STATIC_HIST_DATA, echarts */

@@ -9,7 +9,8 @@ const assert=new Proxy(nodeAssert,{
 });
 const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/close-2026-12-11.json'),'utf8'));
+const fixtureName=process.argv[2] || 'close-2026-12-14.json';
+const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures',fixtureName),'utf8'));
 const clock=Date.parse(fixture.auditTime),RealDate=Date;
 class AuditDate extends RealDate {
   constructor(...args){super(...(args.length?args:[clock]));}
@@ -75,9 +76,9 @@ for(const q of fixture.quotes) {
   assert(rows.every(r=>r[1]>0));
   storage.set('etf-closes-v1-'+q.code,JSON.stringify([[lastDate,999,99]]));
   assert.deepEqual(value(`combineHistory(${item},[["${lastDate}",888,88]]).at(-1)`),rows.at(-1));
-  assert.equal(run(`cls(${q.changePercent})`),'down');
+  assert.equal(run(`cls(${q.changePercent})`),q.changePercent>0?'up':q.changePercent<0?'down':'flat');
   assert.equal(run('cls(0)'),'flat');assert.equal(run('cls(1)'),'up');
-  assert.equal(run(`arrow(${q.changePercent})`),'▼ ');
+  assert.equal(run(`arrow(${q.changePercent})`),q.changePercent>0?'▲ ':q.changePercent<0?'▼ ':'');
   const selected=value(`selectNav(${item},{"${q.code}":${JSON.stringify(raw)}})`);
   if(us) {
     assert.equal(raw.iopv,null);
@@ -88,7 +89,7 @@ for(const q of fixture.quotes) {
     assert.equal(run(`readIopvArchive(${item}).length`),0);
     // The code alone must protect a caller missing isUsStock.
     assert.equal(run('readIopvArchive({code:"QQQM"}).length'),0);
-    assert.equal(run(`combineHistory(${item},[]).some(r=>r[0]==="2026-12-11")`),false);
+    assert.equal(run(`combineHistory(${item},[]).some(r=>r[0]==="${fixture.expectedHistory.ashareLastDate}")`),false);
     continue;
   }
   assert.equal(raw.iopv,q.iopv);
@@ -119,8 +120,8 @@ for(const q of fixture.quotes) {
   assert(Math.abs(ref[2]-(q.price/asOf[1]-1)*100)<1e-9);
   // The dated NAV is a valuation reference; the sampled IOPV is a separate instrument, not one number.
   assert.notEqual(run(`isIopvCurrent(${item},${asOf[1]},"${asOf[0]}")`),true);
-  storage.set('etf-iopv-v1-'+q.code,JSON.stringify([['2026-12-11 15:20:00',999,9,{source:'tencent-iopv-v2',navTime:'2026-12-11 15:20:00',collectedAt:'2026-12-11T07:20:01Z'}]]));
-  assert.deepEqual(value(`getArchivedCloseIopv(${item},"${lastDate}",new Date("2026-12-11T07:21:00Z"))`),archived);
+  storage.set('etf-iopv-v1-'+q.code,JSON.stringify([[`${lastDate} 15:20:00`,999,9,{source:'tencent-iopv-v2',navTime:`${lastDate} 15:20:00`,collectedAt:`${lastDate}T07:20:01Z`}]]));
+  assert.deepEqual(value(`getArchivedCloseIopv(${item},"${lastDate}",new Date("${lastDate}T07:21:00Z"))`),archived);
   const noTrade=value(`createQuoteCandidate(${item},${JSON.stringify({...raw,f46:0,f44:0,f45:0,f47:0,f48:0})},"tencent")`);
   assert.equal(noTrade.noTrades,true);
   for(const field of ['f46','f44','f45'])assert.equal(run(`fmtMetric(${noTrade[field]},3)`),'--');
@@ -155,4 +156,4 @@ run(html.slice(html.indexOf('function getFallbackNavLabel('),html.indexOf('// Qu
 assert.match(run('navTag({code:"513390",nav:1.9476,navIsCloseIopv:true})'),/color:var\(--cyan\)/);
 assert.match(run('navTag({code:"513390",nav:1.9476,navIsLatest:true})'),/color:var\(--live\)/);
 assert.match(run('quoteNote({code:"513390",navIsCloseIopv:true},{sessionState:"closed",quoteTime:"2026-12-11 15:09:12"})'),/IOPV独立估值时点未提供/);
-console.log(`PASS: December 11 close — ${checks} assertions; 228 A-share closes, 237 QQQM own closes, raw IOPV provenance, dated NAV separation, poisoned cache, holdings, OHLC, sign colors and missing-previous-close fallback`);
+console.log(`PASS: ${fixtureName} — ${checks} assertions; ${fixture.expectedHistory.ashareRows} A-share closes, ${fixture.expectedHistory.usRows} QQQM own closes, raw IOPV provenance, dated NAV separation, poisoned cache, holdings, OHLC, sign colors and missing-previous-close fallback`);

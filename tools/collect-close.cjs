@@ -1,0 +1,52 @@
+'use strict';
+// Capture actual public responses; never manufacture an undisclosed NAV or IOPV.
+const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const targets=['513390','159655','159501','QQQM'];
+function fetchText(url,referer){return execFileSync('curl',['-fsSL','--max-time','25',...(referer?['-H','Referer: '+referer]:[]),url],{encoding:'buffer'});}
+const txUrl='https://qt.gtimg.cn/q=sh513390,sz159655,sz159501,usQQQM';
+const rawText=new TextDecoder('gb18030').decode(fetchText(txUrl));
+const auditTime=new Date().toISOString(),date=auditTime.slice(0,10);
+const rawAshares={},quotes=[];let rawUsQQQM;
+for(const code of targets){
+ const market=code==='QQQM'?'us':code==='513390'?'sh':'sz';
+ const match=rawText.match(new RegExp('v_'+market+code+'="([^"]+)"'));
+ if(!match)throw Error('Missing raw '+code);
+ const raw=match[1],a=raw.split('~'),us=code==='QQQM';
+ if(us)rawUsQQQM=raw;else rawAshares[code]=raw;
+ const quoteTime=us?a[30]:a[30].replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/,'$1-$2-$3 $4:$5:$6');
+ const iopv=us?null:Number(a[78]);
+ quotes.push({code,price:Number(a[3]),previousClose:Number(a[4]),open:Number(a[5]),high:Number(a[33]),low:Number(a[34]),volume:Number(a[6]),status:a[56].trim(),quoteTime,sessionState:'closed',changePercent:Number(a[32]),iopv,premium:us?null:((Number(a[3])/iopv-1)*100).toFixed(2)});
+}
+const sinaRaw=new TextDecoder('gb18030').decode(fetchText('https://hq.sinajs.cn/list=sh513390,sz159655,sz159501','https://finance.sina.com.cn/'));
+const sinaCrossChecks={},tencentDailyCrossChecks={},publishedNav={},navResponses={};
+for(const code of targets.filter(c=>c!=='QQQM')){
+ const symbol=(code==='513390'?'sh':'sz')+code;
+ const a=sinaRaw.match(new RegExp('hq_str_'+symbol+'="([^"]+)"'))[1].split(',');
+ sinaCrossChecks[code]={date:a[30],open:Number(a[1]),previousClose:Number(a[2]),close:Number(a[3]),high:Number(a[4]),low:Number(a[5])};
+ const daily=JSON.parse(fetchText('https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param='+symbol+',day,,,5,qfq').toString()).data[symbol];
+ const rows=daily.day||daily.qfqday;
+ tencentDailyCrossChecks[code]=rows.at(-1).slice(0,5).map((v,i)=>i?Number(v):v);
+ const url='https://api.fund.eastmoney.com/f10/lsjz?fundCode='+code+'&pageIndex=1&pageSize=5';
+ try {
+  const nav=JSON.parse(fetchText(url,'https://fundf10.eastmoney.com/').toString());
+  const rows=nav.Data?.LSJZList;
+  if(!rows?.length)throw Error('No disclosed NAV');
+  navResponses[code]=rows.map(r=>({date:r.FSRQ,nav:Number(r.DWJZ)}));
+  publishedNav[code]=navResponses[code][0];
+ }catch(e){navResponses[code]={status:'unavailable',error:e.message};}
+}
+let qqqmHistoryAudit;
+try{
+ const data=JSON.parse(fetchText('https://query1.finance.yahoo.com/v8/finance/chart/QQQM?range=5d&interval=1d').toString()).chart.result[0];
+ const index=data.timestamp.length-1;
+ qqqmHistoryAudit={source:'https://query1.finance.yahoo.com/v8/finance/chart/QQQM?range=5d&interval=1d',symbol:data.meta.symbol,currency:data.meta.currency,date:new Date(data.timestamp[index]*1000).toLocaleDateString('en-CA',{timeZone:'America/New_York'}),close:data.indicators.quote[0].close[index]};
+}catch(e){
+ qqqmHistoryAudit={source:txUrl,symbol:'QQQM',currency:'USD',date:quotes.at(-1).quoteTime.slice(0,10),close:quotes.at(-1).price,yahooStatus:'unavailable (HTTP 429); using QQQM own raw regular close, no proxy'};
+}
+const output={auditTime,source:'腾讯 qt.gtimg.cn 收盘后实采响应；IOPV为原始字段78，无独立估值时间。新浪与腾讯日K交叉核对A股收盘价。QQQM自身最近常规收盘。',fixedTargets:targets,quotes,publishedNav,navResponses,rawAshares,rawUsQQQM,sinaCrossChecks,tencentDailyCrossChecks,qqqmHistoryAudit,expectedHistory:{ashareRows:229,ashareLastDate:date,usRows:238,usLastDate:quotes.at(-1).quoteTime.slice(0,10),usLastClose:quotes.at(-1).price}};
+for(const q of quotes.filter(q=>q.code!=='QQQM')){
+ if(q.quoteTime.slice(0,10)!==date||sinaCrossChecks[q.code].date!==date||tencentDailyCrossChecks[q.code][0]!==date)throw Error('Date mismatch '+q.code);
+ if(q.price!==sinaCrossChecks[q.code].close||q.price!==tencentDailyCrossChecks[q.code][2]||!(q.iopv>0))throw Error('Invalid close '+q.code);
+}
+fs.writeFileSync(path.join(__dirname,'../tests/fixtures/close-'+date+'.json'),JSON.stringify(output,null,2)+'\n');
+console.log(JSON.stringify({auditTime,quotes,publishedNav,navResponses,qqqmHistoryAudit},null,2));
