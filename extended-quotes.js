@@ -50,9 +50,10 @@ function getExtendedSnapshot(item, regular, now = new Date()) {
   if (date > getMarketDate(item, now) || snapshot.time > latestAllowed || snapshot.time < regular.quoteTime) return null;
   const minutes = Number(snapshot.time.slice(11, 13)) * 60 + Number(snapshot.time.slice(14, 16));
   const closeMinutes = getSessionCloseMinutes(item, date);
-  if (!isUsTradingDate(date)) return null;
-  // Tencent's time is a response timestamp; UI explicitly distinguishes it from a trade print.
-  if (snapshot.tag === 'after' && date === regularDate && minutes >= closeMinutes && minutes <= 1439) return snapshot;
+  if (!isUsTradingDate(date) || date !== getMarketDate(item, now) ||
+      snapshot.tag !== getExtendedSessionState(now)) return null;
+  // A response from a previous session is not today's pre/post-market quote.
+  if (snapshot.tag === 'after' && date === regularDate && minutes >= closeMinutes && minutes < 1200) return snapshot;
   if (snapshot.tag === 'before' && date > regularDate && date === getMarketDate(item, now) &&
       minutes >= 240 && minutes < 570) return snapshot;
   return null;

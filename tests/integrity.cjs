@@ -60,10 +60,10 @@ assert.equal(run('createQuoteCandidate(us,{...usRaw,quoteTime:"20261111160001"},
 assert.equal(run('createQuoteCandidate(us,{...usRaw,quoteTime:""},"tencent",now).stale'), true);
 assert.equal(run('createQuoteCandidate(us,{...usRaw,quoteTime:"20261117160001"},"tencent",now).stale'), true);
 run('us.extSnapshot={price:273.10,time:"2026-11-16 20:01:00",tag:"after"}');
-assert.equal(run('getExtendedSnapshot(us,regular,now).price'), 273.10);
+assert.equal(run('getExtendedSnapshot(us,regular,now)'), null);
 assert.equal(((273.10/272.49-1)*100).toFixed(2), '0.22');
 run('us.extSnapshot={price:273.10,time:"2026-11-16 20:15:00",tag:"after"}');
-assert.equal(run('getExtendedSnapshot(us,regular,now).price'), 273.10);
+assert.equal(run('getExtendedSnapshot(us,regular,now)'), null);
 run('us.extSnapshot={price:273.10,time:"2026-11-16 15:59:00",tag:"after"}');
 assert.equal(run('getExtendedSnapshot(us,regular,now)'), null);
 run('us.extSnapshot={price:285,time:"2026-11-11 20:01:00",tag:"after"}');
@@ -539,7 +539,7 @@ for (const [code,price,iopv,time,roundedPremium] of [
   assert.deepEqual(JSON.parse(run(`JSON.stringify(combineHistory(${item},[["2026-11-26",88]],${atClose}).at(-1))`)),rows.at(-1));
 }
 storage.clear();
-assert(html.includes('<span class="${cls(d.f170)}">${fmt(price,3)}</span>'));
+assert(html.includes('<span class="${d.stale ? \'flat\' : cls(d.f170)}">${fmt(price,3)}</span>'));
 assert(html.includes('成本盈亏 ${arrow(vsCost)}'));
 assert.equal(run('combineHistory(us,[],new Date("2026-11-26T22:00:00Z")).at(-1)[0]'),'2026-11-25');
 assert.equal(run('combineHistory(us,[],new Date("2026-11-26T22:00:00Z")).at(-1)[1]'),261.05);
@@ -816,8 +816,7 @@ assert.match(run(`quoteNote(${usItem},${JSON.stringify(qqqmCand)})`),/最近常�
 // The confirmed after-hours snapshot is used only against its own dated regular close.
 run(`us.extSnapshot={price:${qqqmFixture.extended.price},time:"${qqqmFixture.extended.time}",tag:"${qqqmFixture.extended.tag}"}`);
 const extSnap = JSON.parse(run(`JSON.stringify(getExtendedSnapshot(us,${JSON.stringify(qqqmCand)},c30))`));
-assert.equal(extSnap.price,267.95);
-assert.equal(((extSnap.price/qqqmCand.f43-1)*100).toFixed(2),qqqmFixture.extended.pct);
+assert.equal(extSnap,null); // Prior Friday after-hours response is not Monday's session.
 run('us.extSnapshot=null');
 
 // --- IOPV provenance: verified patrol close wins by date; intraday samples survive; nothing >=15:35 is a close.
@@ -914,8 +913,7 @@ assert.equal(cand1130.sessionState,'closed');
 assert.equal(cand1130.f43,270.85);
 run('us.extSnapshot={price:271.47,time:"2026-11-30 20:01:00",tag:"after"}');
 const ext1130 = JSON.parse(run(`JSON.stringify(getExtendedSnapshot(us,${JSON.stringify(cand1130)},${usNextMorn}))`));
-assert.equal(ext1130.price,271.47);
-assert.equal(((ext1130.price/270.85-1)*100).toFixed(2),'0.23');
+assert.equal(ext1130,null); // 20:01 ET is outside the open 16:00–20:00 window.
 run('us.extSnapshot=null');
 assert.equal(run(`readIopvArchive({code:"QQQM",isUsStock:true},${usNextMorn}).length`),0);
 assert.equal(run('getStaticHistory({code:"QQQM"}).at(-1)[0]'),'2026-11-25');
@@ -940,8 +938,7 @@ assert.equal(cand1201.sessionState,'closed');
 assert.equal(cand1201.f43,275.85);
 run('us.extSnapshot={price:275.85,time:"2026-12-01 20:01:00",tag:"after"}');
 const ext1201 = JSON.parse(run(`JSON.stringify(getExtendedSnapshot(us,${JSON.stringify(cand1201)},${usMorning1202}))`));
-assert.equal(ext1201.price,275.85);
-assert.equal(((ext1201.price/cand1201.f43-1)*100).toFixed(2),'0.00');
+assert.equal(ext1201,null); // A previous/off-window response must not appear as current.
 run('us.extSnapshot=null');
 assert.equal(run('readIopvArchive({code:"QQQM",isUsStock:true},new Date("2026-12-02T02:08:00Z")).length'),0);
 storage.clear();
@@ -1616,3 +1613,17 @@ for(const q of close1209.quotes) {
 context.Date=close1209PrevDate;
 storage.clear();
 console.log(`PASS: December 9 close — 226 verified A-share closes through 12/09, 235 real QQQM closes through 12/08 at ${close1209.expectedHistory.usLastClose}; fresh sampled IOPV premiums, 12/07 dated NAV carried as reference, cache protection, green-on-fall colors`);
+
+// Extended-session quotes must match today's open window, never yesterday's after-hours.
+run('var extProbe={code:"QQQM",isUsStock:true,extSnapshot:{price:265,time:"2026-12-11 18:00:00",tag:"after"}}; var extRegular={f43:263.72,stale:false,quoteTime:"2026-12-11 16:00:02"}');
+assert.equal(run('getExtendedSnapshot(extProbe,extRegular,new Date("2026-12-11T23:01:00Z")).price'),265);
+assert.equal(run('getExtendedSnapshot(extProbe,extRegular,new Date("2026-12-14T13:00:00Z"))'),null);
+assert.equal(run('getExtendedSnapshot(extProbe,extRegular,new Date("2026-12-12T23:01:00Z"))'),null);
+run('extProbe.extSnapshot={price:265,time:"2026-12-11 20:00:00",tag:"after"}');
+assert.equal(run('getExtendedSnapshot(extProbe,extRegular,new Date("2026-12-12T01:01:00Z"))'),null);
+run('extProbe.extSnapshot={price:265,time:"2026-12-14 08:00:00",tag:"before"}');
+assert.equal(run('getExtendedSnapshot(extProbe,extRegular,new Date("2026-12-14T13:01:00Z")).price'),265);
+assert.equal(run('getExtendedSnapshot(extProbe,extRegular,new Date("2026-12-14T15:00:00Z"))'),null);
+const collectorSource=fs.readFileSync(path.join(root,'tools/collect-close.cjs'),'utf8');
+assert(collectorSource.includes('status:a[40].trim()'));
+console.log(`PASS: ${assertionCount} total assertions; QQQM extended-session dates/windows and collector halt-status offset guarded`);

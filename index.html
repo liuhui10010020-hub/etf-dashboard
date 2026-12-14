@@ -136,7 +136,7 @@
   </div>
 
   <!-- Top: real-time comparison cards -->
-  <div class="sec-title"><span class="bar"></span>实时行情对比 <span class="hint">红绿亮色=实时更新字段 · 异常时昨收兜底并显式标注 · 东财行情 + 腾讯IOPV · 每30秒刷新</span></div>
+  <div class="sec-title"><span class="bar"></span>实时行情对比 <span class="hint">红涨绿跌 · 参考估算显式标注 · 异常时昨收兜底并显式标注 · 东财行情 + 腾讯IOPV · 每30秒刷新</span></div>
   <div class="cards" id="cards"></div>
 
   <!-- Middle: holdings detail -->
@@ -521,7 +521,7 @@ function applyLive(p, d, archive = true){
   const opEl = $(`#op-${c}`);
   const hlEl = $(`#hl-${c}`);
   const openMissing = d.stale || !validPositive(d.f46);
-  const rangeMissing = d.stale || (!validPositive(d.f44) && !validPositive(d.f45));
+  const rangeMissing = d.stale || !validPositive(d.f44) || !validPositive(d.f45);
   if (opEl) {
     opEl.textContent = openMissing ? '--' : fmtMetric(d.f46, 3);
     opEl.title = d.stale ? unavailable : (openMissing ? '源未提供今开' : '');
@@ -550,7 +550,8 @@ function applyLive(p, d, archive = true){
     const prEl=$(`#pr-${c}`);
     if(prEl) {
       prEl.textContent=(prem>=0?'+':'')+pct(prem);
-      prEl.className='v ' + (reference ? '' : 'live ') + cls(prem);
+      prEl.className='v ' + (reference ? '' : 'live ') +
+        (d.stale || (reference && !p.navIsCloseIopv) ? 'flat' : cls(prem));
       prEl.title = p.navIsLunchIopv ? '午间休市：最近成交价 / 最后实采IOPV − 1（非实时；源未提供独立估值时点）' : (d.stale ? (p.navIsHaltIopv
           ? '停牌期间：报价不可成交；参考溢价率 = 参考报价 / 实采IOPV − 1，源未提供独立估值时点，非实时溢价'
           : '报价或IOPV为参考数据，不代表可成交的实时溢价率') :
@@ -601,7 +602,7 @@ function applyLive(p, d, archive = true){
     const vsCost = price/p.avgCost - 1;
     const cpEl=$(`#cp-${c}`);
     cpEl.textContent=(vsCost>=0?'+':'')+pct(vsCost);
-    cpEl.className='v ' + (d.stale ? '' : 'live ') + cls(vsCost);
+    cpEl.className='v ' + (d.stale ? 'flat' : 'live ' + cls(vsCost));
 
     const hpEl=$(`#hp-${c}`);
     const pnlAmt = tradeProfit({vol:p.totalVol, amt:p.totalAmt}, price);
@@ -611,7 +612,7 @@ function applyLive(p, d, archive = true){
         : (d.sessionState === 'live' ? '旧报价参考 · 非实时' : '历史收盘参考')));
     const staleSuffix = staleLabel ? ` <span class="tag warn" style="margin-left:6px">${staleLabel}</span>` : '';
     hpEl.title = d.stale ? '参考报价；成本盈亏按参考价估算，不代表实时可成交市值' : '';
-    hpEl.innerHTML=`<span class="${cls(d.f170)}">${fmt(price,3)}</span> <span style="font-size:13px" class="${cls(vsCost)}">成本盈亏 ${arrow(vsCost)}${pct(vsCost)} (${pnlAmt>=0?'+':'-'}¥${fmtInt(Math.abs(pnlAmt))})</span>${staleSuffix}`;
+    hpEl.innerHTML=`<span class="${d.stale ? 'flat' : cls(d.f170)}">${fmt(price,3)}</span> <span style="font-size:13px" class="${d.stale ? 'flat' : cls(vsCost)}">成本盈亏 ${arrow(vsCost)}${pct(vsCost)} (${pnlAmt>=0?'+':'-'}¥${fmtInt(Math.abs(pnlAmt))})</span>${staleSuffix}`;
 
     p.trades.forEach(t=>{
       const el=$(`#tpnl-${c}-${t.date}`);

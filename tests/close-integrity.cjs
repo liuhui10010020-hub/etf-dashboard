@@ -30,6 +30,7 @@ context.getStaticHistory=p=>run(`STATIC_HIST_DATA[${JSON.stringify(p.code)}]||[]
 for(const file of ['quote-integrity.js','history-integrity.js','extended-quotes.js'])run(fs.readFileSync(path.join(root,file),'utf8'));
 run(html.slice(html.indexOf('const PORTFOLIO ='),html.indexOf('/* ============ 工具')));
 run(html.slice(html.indexOf('const fmt ='),html.indexOf('function getFallbackNavLabel')));
+run(html.slice(html.indexOf('function getFallbackNavLabel('),html.indexOf('// Quote validation')));
 const selectionStart=html.indexOf('      const tx = txData[p.code];');
 const selectionEnd=html.indexOf('      updateNavDisplay(p);',selectionStart);
 assert(selectionStart>0&&selectionEnd>selectionStart);
@@ -119,7 +120,11 @@ for(const q of fixture.quotes) {
   const ref=value(`buildHistoricalReferenceRows(combineHistory(${item},[]),getStaticPublishedNavRows("${q.code}")).at(-1)`);
   assert(Math.abs(ref[2]-(q.price/asOf[1]-1)*100)<1e-9);
   // The dated NAV is a valuation reference; the sampled IOPV is a separate instrument, not one number.
-  assert.notEqual(run(`isIopvCurrent(${item},${asOf[1]},"${asOf[0]}")`),true);
+  assert.notEqual(archived[0].slice(0,10),asOf[0]);
+  const referenceTag=run(`navTag({code:"${q.code}",nav:${asOf[1]},navDate:"${asOf[0]}"})`);
+  assert.match(referenceTag,/历史参考/);
+  assert.doesNotMatch(referenceTag,/收盘IOPV|实时IOPV/);
+  assert.match(run(`navTag(${JSON.stringify(selected)})`),/收盘IOPV/);
   storage.set('etf-iopv-v1-'+q.code,JSON.stringify([[`${lastDate} 15:20:00`,999,9,{source:'tencent-iopv-v2',navTime:`${lastDate} 15:20:00`,collectedAt:`${lastDate}T07:20:01Z`}]]));
   assert.deepEqual(value(`getArchivedCloseIopv(${item},"${lastDate}",new Date("${lastDate}T07:21:00Z"))`),archived);
   const noTrade=value(`createQuoteCandidate(${item},${JSON.stringify({...raw,f46:0,f44:0,f45:0,f47:0,f48:0})},"tencent")`);
