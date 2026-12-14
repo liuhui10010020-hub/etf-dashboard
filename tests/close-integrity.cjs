@@ -107,11 +107,18 @@ for(const q of fixture.quotes) {
   const fallback=value(`selectNav(${item},{})`);
   assert.equal(fallback.nav,q.iopv);assert.equal(fallback.navIsCloseIopv,true);
   assert.equal(fallback.navIsLatest,false);assert.equal(fallback.navFallbackDate,q.quoteTime);
-  const dated=value(`getLatestStaticNavSnapshot("${q.code}")`);
-  assert.deepEqual(dated,fixture.publishedNav[q.code]);
+  // Snapshot-window check: the 12/11 fixture recorded 12/09 as then-latest; that row stays a fact,
+  // but the chart reference uses the newest dated NAV at or before this bar, never the global tail.
+  const recorded=fixture.publishedNav[q.code];
+  const navRows=value(`getStaticPublishedNavRows("${q.code}")`);
+  assert.deepEqual(navRows.find(row=>row[0]===recorded.date),[recorded.date,recorded.nav]);
+  const asOf=navRows.filter(row=>row[0]<=lastDate).at(-1);
+  assert.equal(asOf[0],'2026-12-10');
+  assert.equal(asOf[1],{'513390':1.9478,'159655':1.7122,'159501':1.6300}[q.code]);
   const ref=value(`buildHistoricalReferenceRows(combineHistory(${item},[]),getStaticPublishedNavRows("${q.code}")).at(-1)`);
-  assert(Math.abs(ref[2]-(q.price/dated.nav-1)*100)<1e-9);
-  assert(Math.abs(ref[2]-(q.price/q.iopv-1)*100)>0.1);
+  assert(Math.abs(ref[2]-(q.price/asOf[1]-1)*100)<1e-9);
+  // The dated NAV is a valuation reference; the sampled IOPV is a separate instrument, not one number.
+  assert.notEqual(run(`isIopvCurrent(${item},${asOf[1]},"${asOf[0]}")`),true);
   storage.set('etf-iopv-v1-'+q.code,JSON.stringify([['2026-12-11 15:20:00',999,9,{source:'tencent-iopv-v2',navTime:'2026-12-11 15:20:00',collectedAt:'2026-12-11T07:20:01Z'}]]));
   assert.deepEqual(value(`getArchivedCloseIopv(${item},"${lastDate}",new Date("2026-12-11T07:21:00Z"))`),archived);
   const noTrade=value(`createQuoteCandidate(${item},${JSON.stringify({...raw,f46:0,f44:0,f45:0,f47:0,f48:0})},"tencent")`);

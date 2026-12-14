@@ -127,7 +127,7 @@ const scriptTags = Array.from(html.matchAll(/(?:quote-integrity|history-integrit
 assert.equal(scriptTags.length,3);
 assert.equal(new Set(scriptTags).size,1);
 // This patrol ships 12/11 closing assets; a stale or future version tag must fail loudly.
-assert.equal(scriptTags[0],'20261211-close');
+assert.equal(scriptTags[0],'20261214-morning');
 assert(scriptTags[0].slice(0,8) >= '20261203');
 assert(!html.includes('price:684.000'));
 assert(html.includes("code:'QQQM', secid:'105.QQQM'") && !html.includes("code:'QQQ', secid:'105.QQQ'"));

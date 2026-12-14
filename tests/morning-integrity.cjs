@@ -59,11 +59,18 @@ for(const q of fixture.quotes) {
     assert.deepEqual(json('combineHistory({code:"QQQM"},[["2026-12-02",888,88]])'),rows);
     storage.clear();
   } else {
-    const nav = fixture.publishedNav[q.code];
-    assert.deepEqual(json(`getLatestStaticNavSnapshot("${q.code}")`),nav);
+    // The 12/11 morning fixture recorded 12/09 as the then-latest disclosed NAV; keep that fact,
+    // but this bar's reference uses the newest dated NAV at or before the bar date.
+    const recorded = fixture.publishedNav[q.code];
+    const navRows = json(`getStaticPublishedNavRows("${q.code}")`);
+    assert.deepEqual(navRows.find(row=>row[0]===recorded.date),[recorded.date,recorded.nav]);
+    const asOf = navRows.filter(row=>row[0]<=rows.at(-1)[0]).at(-1);
+    const snapshot = json(`getLatestStaticNavSnapshot("${q.code}")`);
+    assert.equal(snapshot.date,navRows.at(-1)[0]);
+    assert.equal(snapshot.nav,navRows.at(-1)[1]);
     const refs = json(`buildHistoricalReferenceRows(combineHistory(${item},[]),getStaticPublishedNavRows("${q.code}"))`);
-    assert(Math.abs(refs.at(-1)[2]-(rows.at(-1)[1]/nav.nav-1)*100)<1e-9);
-    assert.equal(run(`isIopvCurrent(${item},${nav.nav},"${nav.date}")`),false);
+    assert(Math.abs(refs.at(-1)[2]-(rows.at(-1)[1]/asOf[1]-1)*100)<1e-9);
+    assert.equal(run(`isIopvCurrent(${item},${recorded.nav},"${recorded.date}")`),false);
     const raw = {f43:q.price,f60:q.previousClose,f46:q.open,f44:q.high,f45:q.low,f47:q.volume,status:q.status,quoteTime:q.quoteTime};
     const quote = json(`createQuoteCandidate(${item},${JSON.stringify(raw)},"tencent")`);
     assert.equal(quote.quoteTime,q.quoteTime);
@@ -73,7 +80,7 @@ for(const q of fixture.quotes) {
 }
 // A missing summary cache must use dated NAV, never a NAV inferred from stale static ratios.
 run('delete PUBLISHED_NAV_CACHE["513390"]');
-assert.deepEqual(json('getLatestStaticNavSnapshot("513390")'),fixture.publishedNav['513390']);
+assert.deepEqual(json('getLatestStaticNavSnapshot("513390").nav'),json('getStaticPublishedNavRows("513390").at(-1)[1]'));
 run('var savedDated=DATED_PUBLISHED_NAV_CACHE["513390"]; DATED_PUBLISHED_NAV_CACHE["513390"]=[]');
 assert.equal(run('getLatestStaticNavSnapshot("513390")'),null);
 run('DATED_PUBLISHED_NAV_CACHE["513390"]=savedDated');
@@ -174,8 +181,11 @@ console.log('PASS: three real A-share raw payloads — status offset, IOPV offse
   await run('loadHistoryAndRender(auditItem)');
   const dated=JSON.parse(JSON.stringify(item.officialNavRows));
   assert.equal(dated.find(row=>row[0]==='2026-12-04')[1],2.0161);
-  assert.equal(dated.at(-1)[0],fixture.publishedNav['513390'].date);
-  assert.equal(dated.at(-1)[1],fixture.publishedNav['513390'].nav);
+  // Verified dated rows win over remote conflicts; the tail is the newest verified valuation date,
+  // so a later capture can extend the table without rewriting this fixture's recorded observation.
+  const verifiedTail=json('getStaticPublishedNavRows("513390").at(-1)');
+  assert.equal(dated.at(-1)[0],verifiedTail[0]);
+  assert.equal(dated.at(-1)[1],verifiedTail[1]);
   assert(!dated.some(row=>['2026-12-05','2026-12-14','bad-date'].includes(row[0])));
   assert.equal(ctx.capturedRows.at(-1)[0],fixture.expectedHistory.ashareLastDate);
   console.log('PASS: remote NAV conflict, non-trading date and future date cannot overwrite verified references');
