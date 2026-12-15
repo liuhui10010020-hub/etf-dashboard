@@ -23,9 +23,16 @@ for(const code of targets.filter(c=>c!=='QQQM')){
  const symbol=(code==='513390'?'sh':'sz')+code;
  const a=sinaRaw.match(new RegExp('hq_str_'+symbol+'="([^"]+)"'))[1].split(',');
  sinaCrossChecks[code]={date:a[30],open:Number(a[1]),previousClose:Number(a[2]),close:Number(a[3]),high:Number(a[4]),low:Number(a[5])};
- const daily=JSON.parse(fetchText('https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param='+symbol+',day,,,5,qfq').toString()).data[symbol];
- const rows=daily.day||daily.qfqday;
- tencentDailyCrossChecks[code]=rows.at(-1).slice(0,5).map((v,i)=>i?Number(v):v);
+ const dailyUrl='https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param='+symbol+',day,,,5,qfq';
+ try {
+  const daily=JSON.parse(fetchText(dailyUrl).toString()).data[symbol];
+  const rows=daily.day||daily.qfqday;
+  if(!rows?.length)throw Error('No daily rows');
+  tencentDailyCrossChecks[code]=rows.at(-1).slice(0,5).map((v,i)=>i?Number(v):v);
+ }catch(e){
+  // The independent Sina response remains mandatory; never invent a third-source bar.
+  tencentDailyCrossChecks[code]={status:'unavailable',source:dailyUrl,error:e.message};
+ }
  const url='https://api.fund.eastmoney.com/f10/lsjz?fundCode='+code+'&pageIndex=1&pageSize=5';
  try {
   const nav=JSON.parse(fetchText(url,'https://fundf10.eastmoney.com/').toString());
@@ -41,7 +48,7 @@ try{
  const index=data.timestamp.length-1;
  qqqmHistoryAudit={source:'https://query1.finance.yahoo.com/v8/finance/chart/QQQM?range=5d&interval=1d',symbol:data.meta.symbol,currency:data.meta.currency,date:new Date(data.timestamp[index]*1000).toLocaleDateString('en-CA',{timeZone:'America/New_York'}),close:data.indicators.quote[0].close[index]};
 }catch(e){
- qqqmHistoryAudit={source:txUrl,symbol:'QQQM',currency:'USD',date:quotes.at(-1).quoteTime.slice(0,10),close:quotes.at(-1).price,yahooStatus:'unavailable (HTTP 429); using QQQM own raw regular close, no proxy'};
+ qqqmHistoryAudit={source:txUrl,symbol:'QQQM',currency:'USD',date:quotes.at(-1).quoteTime.slice(0,10),close:quotes.at(-1).price,yahooStatus:'unavailable; using QQQM own raw regular close, no proxy',yahooError:e.message};
 }
 const vm=require('node:vm'),clock=Date.parse(auditTime);
 class CaptureDate extends Date {constructor(...args){super(...(args.length?args:[clock]));} static now(){return clock;}}
@@ -51,10 +58,16 @@ for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi))if(!/\bs
 context.getStaticHistory=p=>run(`STATIC_HIST_DATA[${JSON.stringify(p.code)}]||[]`);
 for(const file of ['quote-integrity.js','history-integrity.js'])run(fs.readFileSync(path.join(__dirname,'..',file),'utf8'));
 const counts=Object.fromEntries(quotes.map(q=>[q.code,run(`combineHistory({code:${JSON.stringify(q.code)},isUsStock:${q.code==='QQQM'}},[[${JSON.stringify(q.quoteTime.slice(0,10))},${q.price}]]).length`)]));
-const output={auditTime,source:'腾讯 qt.gtimg.cn 收盘后实采响应；IOPV为原始字段78，无独立估值时间。新浪与腾讯日K交叉核对A股收盘价。QQQM自身最近常规收盘。',fixedTargets:targets,quotes,publishedNav,navResponses,rawAshares,rawUsQQQM,sinaCrossChecks,tencentDailyCrossChecks,qqqmHistoryAudit,expectedHistory:{ashareRows:counts['513390'],ashareLastDate:date,usRows:counts.QQQM,usLastDate:quotes.at(-1).quoteTime.slice(0,10),usLastClose:quotes.at(-1).price}};
+const output={auditTime,source:'腾讯 qt.gtimg.cn 收盘后实采响应；IOPV为原始字段78，无独立估值时间。新浪独立交叉核对A股OHLC与昨收；腾讯日K如不可用则逐项记载，不伪造交叉验证。QQQM自身最近常规收盘。',fixedTargets:targets,quotes,publishedNav,navResponses,rawAshares,rawUsQQQM,sinaCrossChecks,tencentDailyCrossChecks,qqqmHistoryAudit,expectedHistory:{ashareRows:counts['513390'],ashareLastDate:date,usRows:counts.QQQM,usLastDate:quotes.at(-1).quoteTime.slice(0,10),usLastClose:quotes.at(-1).price}};
 for(const q of quotes.filter(q=>q.code!=='QQQM')){
- if(q.quoteTime.slice(0,10)!==date||sinaCrossChecks[q.code].date!==date||tencentDailyCrossChecks[q.code][0]!==date)throw Error('Date mismatch '+q.code);
- if(q.price!==sinaCrossChecks[q.code].close||q.price!==tencentDailyCrossChecks[q.code][2]||!(q.iopv>0))throw Error('Invalid close '+q.code);
+ const sina=sinaCrossChecks[q.code],daily=tencentDailyCrossChecks[q.code];
+ if(q.quoteTime.slice(0,10)!==date||q.quoteTime.slice(11,16)<'15:00'||sina.date!==date)throw Error('Date mismatch '+q.code);
+ if(q.price!==sina.close||!(q.iopv>0)||!(q.volume>0))throw Error('Invalid close '+q.code);
+ for(const field of ['open','high','low','previousClose'])if(q[field]!==sina[field])throw Error('OHLC mismatch '+q.code+' '+field);
+ if(Array.isArray(daily)&&(daily[0]!==date||q.price!==daily[2]))throw Error('Daily mismatch '+q.code);
 }
+const usQuote=quotes.find(q=>q.code==='QQQM');
+if(rawUsQQQM.split('~')[2]!=='QQQM.OQ'||usQuote.quoteTime.slice(0,10)!==run('getExpectedUsCloseDate()')||!(usQuote.volume>0))throw Error('QQQM own completed regular close required');
+if(qqqmHistoryAudit.symbol!=='QQQM'||qqqmHistoryAudit.currency!=='USD'||qqqmHistoryAudit.date!==usQuote.quoteTime.slice(0,10)||Math.abs(qqqmHistoryAudit.close-usQuote.price)>=0.005)throw Error('QQQM history cross-check mismatch');
 fs.writeFileSync(path.join(__dirname,'../tests/fixtures/close-'+date+'.json'),JSON.stringify(output,null,2)+'\n');
 console.log(JSON.stringify({auditTime,quotes,publishedNav,navResponses,qqqmHistoryAudit},null,2));

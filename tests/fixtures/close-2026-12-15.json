@@ -1,0 +1,218 @@
+{
+  "auditTime": "2026-12-15T07:09:41.453Z",
+  "source": "腾讯 qt.gtimg.cn 收盘后实采响应；IOPV为原始字段78，无独立估值时间。新浪独立交叉核对A股OHLC与昨收；腾讯日K不可用，详情已逐项记录。QQQM自身最近常规收盘，未使用代理标的。",
+  "fixedTargets": [
+    "513390",
+    "159655",
+    "159501",
+    "QQQM"
+  ],
+  "quotes": [
+    {
+      "code": "513390",
+      "price": 2.282,
+      "previousClose": 2.289,
+      "open": 2.255,
+      "high": 2.289,
+      "low": 2.252,
+      "volume": 330041,
+      "status": "",
+      "quoteTime": "2026-12-15 15:09:32",
+      "sessionState": "closed",
+      "changePercent": -0.31,
+      "iopv": 1.9458,
+      "premium": "17.28"
+    },
+    {
+      "code": "159655",
+      "price": 1.917,
+      "previousClose": 1.915,
+      "open": 1.915,
+      "high": 1.922,
+      "low": 1.9,
+      "volume": 318930,
+      "status": "",
+      "quoteTime": "2026-12-15 15:09:21",
+      "sessionState": "closed",
+      "changePercent": 0.1,
+      "iopv": 1.7015,
+      "premium": "12.67"
+    },
+    {
+      "code": "159501",
+      "price": 1.96,
+      "previousClose": 1.968,
+      "open": 1.945,
+      "high": 1.967,
+      "low": 1.939,
+      "volume": 458572,
+      "status": "",
+      "quoteTime": "2026-12-15 15:09:12",
+      "sessionState": "closed",
+      "changePercent": -0.41,
+      "iopv": 1.6283,
+      "premium": "20.37"
+    },
+    {
+      "code": "QQQM",
+      "price": 260.22,
+      "previousClose": 263.72,
+      "open": 264.2,
+      "high": 267.69,
+      "low": 260.14,
+      "volume": 3920534,
+      "status": "",
+      "quoteTime": "2026-12-14 16:00:01",
+      "sessionState": "closed",
+      "changePercent": -1.33,
+      "iopv": null,
+      "premium": null
+    }
+  ],
+  "publishedNav": {
+    "159501": {
+      "date": "2026-12-11",
+      "nav": 1.6517
+    },
+    "159655": {
+      "date": "2026-12-11",
+      "nav": 1.7192
+    },
+    "513390": {
+      "date": "2026-12-11",
+      "nav": 1.9737
+    }
+  },
+  "navResponses": {
+    "159501": [
+      {
+        "date": "2026-12-11",
+        "nav": 1.6517
+      },
+      {
+        "date": "2026-12-10",
+        "nav": 1.63
+      },
+      {
+        "date": "2026-12-09",
+        "nav": 1.6854
+      },
+      {
+        "date": "2026-12-08",
+        "nav": 1.6748
+      },
+      {
+        "date": "2026-12-07",
+        "nav": 1.6602
+      }
+    ],
+    "159655": [
+      {
+        "date": "2026-12-11",
+        "nav": 1.7192
+      },
+      {
+        "date": "2026-12-10",
+        "nav": 1.7122
+      },
+      {
+        "date": "2026-12-09",
+        "nav": 1.7652
+      },
+      {
+        "date": "2026-12-08",
+        "nav": 1.764
+      },
+      {
+        "date": "2026-12-07",
+        "nav": 1.754
+      }
+    ],
+    "513390": [
+      {
+        "date": "2026-12-11",
+        "nav": 1.9737
+      },
+      {
+        "date": "2026-12-10",
+        "nav": 1.9478
+      },
+      {
+        "date": "2026-12-09",
+        "nav": 2.0138
+      },
+      {
+        "date": "2026-12-08",
+        "nav": 2.0012
+      },
+      {
+        "date": "2026-12-07",
+        "nav": 1.9838
+      }
+    ]
+  },
+  "rawAshares": {
+    "159501": "51~纳指ETF嘉实~159501~1.960~1.968~1.945~458572~235032~223541~1.960~0~0.000~0~0.000~0~0.000~0~0.000~0~1.960~1999~0.000~0~0.000~0~0.000~0~0.000~0~~20261215150912~-0.008~-0.41~1.967~1.939~1.960/458572/89625941~458572~8963~0.63~~~1.967~1.939~1.42~143.77~143.77~0.00~2.165~1.771~0.90~-1999~1.954~~~~~~8962.5941~9.2904~474~   B~ETF~9.93~-2.54~~~~2.255~1.554~-3.40~-4.25~-5.90~7334986575~7334986575~-100.00~25.40~7334986575~20.37~1.6283~10.11~-0.05~1.6517~CNY~0~~0.000~0~",
+    "159655": "51~标普500ETF华夏~159655~1.917~1.915~1.915~318930~172946~145983~1.917~3~0.000~0~0.000~0~0.000~0~0.000~0~1.917~0~0.000~0~0.000~0~0.000~0~0.000~0~~20261215150921~0.002~0.10~1.922~1.900~1.917/318930/61018740~318930~6102~1.38~~~1.922~1.900~1.15~44.38~44.38~0.00~2.107~1.724~0.50~3~1.913~~~~~~6101.8740~0.0000~0~   B~ETF~5.62~-0.52~~~~2.081~1.626~-0.05~-1.03~-4.20~2315143045~2315143045~100.00~17.54~2315143045~12.67~1.7015~5.45~0.00~1.7192~CNY~0~~0.000~0~",
+    "513390": "1~纳指100ETF博时~513390~2.282~2.289~2.255~330041~180136~149905~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~2.282~1648~0.000~0~0.000~0~0.000~0~0.000~0~~20261215150932~-0.007~-0.31~2.289~2.252~2.282/330041/75183756~330041~7518~1.18~~~2.289~2.252~1.62~64.04~64.04~0.00~2.518~2.060~0.82~-1648~2.278~~~~~~7518.3756~4.4043~193~   B~ETF~8.31~-2.48~~~~2.629~1.840~-3.55~-2.93~-4.48~2806379100~2806379100~-100.00~22.56~2806379100~17.28~1.9458~7.29~-0.04~1.9737~CNY~0~___D__F__Y~0.000~0~"
+  },
+  "rawUsQQQM": "200~纳斯达克100指数ETF-Invesco~QQQM.OQ~260.22~263.72~264.20~3920534~0~0~261.14~120~0~0~0~0~0~0~0~0~261.58~160~0~0~0~0~0~0~0~0~~2026-12-14 16:00:01~-3.50~-1.33~267.69~260.14~USD~3920534~1033077230~~~~~~2.86~~~Invesco Exchange Traded Fd Tr Ii Nasdaq 100 Etf~~314.12~228.22~-40~~~~3.27~-1.90~GP-ETF~~~-3.92~-7.05~-12.26~~~0.79~~~263.50~~~~404420000~",
+  "sinaCrossChecks": {
+    "159501": {
+      "date": "2026-12-15",
+      "open": 1.945,
+      "previousClose": 1.968,
+      "close": 1.96,
+      "high": 1.967,
+      "low": 1.939
+    },
+    "159655": {
+      "date": "2026-12-15",
+      "open": 1.915,
+      "previousClose": 1.915,
+      "close": 1.917,
+      "high": 1.922,
+      "low": 1.9
+    },
+    "513390": {
+      "date": "2026-12-15",
+      "open": 2.255,
+      "previousClose": 2.289,
+      "close": 2.282,
+      "high": 2.289,
+      "low": 2.252
+    }
+  },
+  "tencentDailyCrossChecks": {
+    "159501": {
+      "status": "unavailable",
+      "source": "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sz159501,day,,,5,qfq",
+      "error": "Command failed: curl -fsSL --max-time 25 https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sz159501,day,,,5,qfq\ncurl: (22) The requested URL returned error: 501\n"
+    },
+    "159655": {
+      "status": "unavailable",
+      "source": "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sz159655,day,,,5,qfq",
+      "error": "Command failed: curl -fsSL --max-time 25 https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sz159655,day,,,5,qfq\ncurl: (22) The requested URL returned error: 501\n"
+    },
+    "513390": {
+      "status": "unavailable",
+      "source": "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh513390,day,,,5,qfq",
+      "error": "Command failed: curl -fsSL --max-time 25 https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh513390,day,,,5,qfq\ncurl: (22) The requested URL returned error: 501\n"
+    }
+  },
+  "qqqmHistoryAudit": {
+    "source": "https://qt.gtimg.cn/q=sh513390,sz159655,sz159501,usQQQM",
+    "symbol": "QQQM",
+    "currency": "USD",
+    "date": "2026-12-14",
+    "close": 260.22,
+    "yahooStatus": "unavailable (HTTP 429); using QQQM own raw regular close, no proxy"
+  },
+  "expectedHistory": {
+    "ashareRows": 230,
+    "ashareLastDate": "2026-12-15",
+    "usRows": 239,
+    "usLastDate": "2026-12-14",
+    "usLastClose": 260.22
+  }
+}

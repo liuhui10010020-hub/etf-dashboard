@@ -71,24 +71,25 @@ for(const q of fixture.quotes) {
   }
 }
 
-// 3. Displayed NAV is the 12/10 valuation date, mirrored, and never a 12/11 guess.
+// 3. Keep the NAV captured by this older fixture; later disclosed valuations may extend the retrospective cache.
 const mirror = vm.runInNewContext('(' + html.match(/const PUBLISHED_NAV_CACHE = (\{[\s\S]*?\});/)[1] + ')');
 for(const q of fixture.quotes.filter(x=>x.code !== 'QQQM')) {
   const navRows = json(`getStaticPublishedNavRows("${q.code}")`);
   const nav = fixture.publishedNav[q.code];
-  assert.equal(navRows.length, 28, `${q.code} dated NAV rows`);
-  assert.deepEqual(navRows.at(-1), [nav.date, nav.nav]);
-  assert(!navRows.some(r=>r[0] > '2026-12-10'));
+  assert(navRows.length >= 28, `${q.code} dated NAV rows`);
+  assert.deepEqual(navRows.filter(r=>r[0]<=nav.date).at(-1), [nav.date, nav.nav]);
+  assert(!navRows.some(r=>r[0] > run(`getMarketDate({code:"${q.code}"})`)));
+  const latest = navRows.at(-1);
   const snapshot = json(`getLatestStaticNavSnapshot("${q.code}")`);
-  assert.equal(snapshot.date, nav.date);
-  assert.equal(snapshot.nav, nav.nav);
-  assert.equal(mirror[q.code].date, nav.date);
-  assert.equal(mirror[q.code].nav, nav.nav);
-  // A later price bar may only reuse the last published NAV; 12/11 must not be back-filled.
-  assert.equal(run(`getLatestStaticNavSnapshot("${q.code}").date`), '2026-12-10');
+  assert.equal(snapshot.date, latest[0]);
+  assert.equal(snapshot.nav, latest[1]);
+  assert.equal(mirror[q.code].date, latest[0]);
+  assert.equal(mirror[q.code].nav, latest[1]);
+  // A historical price bar may use only a NAV valuation date at or before that bar.
   const refs = json(`buildHistoricalReferenceRows(combineHistory({code:"${q.code}"},[]),getStaticPublishedNavRows("${q.code}"))`);
   assert.equal(refs.at(-1)[0], '2026-12-11');
-  assert(Math.abs(refs.at(-1)[2] - (q.price / nav.nav - 1) * 100) < 1e-9);
+  const refNav = navRows.filter(r=>r[0]<=refs.at(-1)[0]).at(-1)[1];
+  assert(Math.abs(refs.at(-1)[2] - (q.price / refNav - 1) * 100) < 1e-9);
   // The historical NAV reference and today's sampled IOPV are different instruments, not one number.
   assert.equal(run(`isIopvCurrent({code:"${q.code}"},${nav.nav},"${nav.date}")`), false);
   assert.equal(run(`isIopvCurrent({code:"${q.code}"},${q.iopv},"${q.quoteTime}")`), true);
@@ -161,4 +162,4 @@ assert.equal(timers.size, 0);
 // 5. Every chart series the page can draw comes from the verified rows above, not a live-only patch.
 assert.deepEqual(json('combineHistory({code:"513390"},[]).at(-3)'), ['2026-12-09',2.311,null]);
 assert.deepEqual(json('combineHistory({code:"QQQM"},[]).at(-2)'), ['2026-12-10',260.51,null]);
-console.log(`PASS: December 14 morning cold start — ${fixture.quotes.length} real raw payloads; 228 A-share closes with 12/11 last, 238 QQQM closes with 263.72 last; dated NAV 2026-12-10 mirrored for all three QDII ETFs; halted S rows stay neutral-coloured with -- OHLC; sampled IOPV stays a halt reference and is never archived or NAV-backfilled`);
+console.log(`PASS: December 14 morning cold start — ${fixture.quotes.length} real raw payloads; 228 A-share closes with 12/11 last, 238 QQQM closes with 263.72 last; dated NAV fixture preserved with mirrored current tail for all three QDII ETFs; halted S rows stay neutral-coloured with -- OHLC; sampled IOPV stays a halt reference and is never archived or NAV-backfilled`);

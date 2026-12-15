@@ -126,8 +126,8 @@ assert.equal((html.match(/src="(?:quote-integrity|history-integrity|extended-quo
 const scriptTags = Array.from(html.matchAll(/(?:quote-integrity|history-integrity|extended-quotes)\.js\?v=([^\"]+)/g), m => m[1]);
 assert.equal(scriptTags.length,3);
 assert.equal(new Set(scriptTags).size,1);
-// This patrol ships 12/14 closing assets; a stale or future version tag must fail loudly.
-assert.equal(scriptTags[0],'20261214-close');
+// This patrol ships 12/15 closing assets; a stale or future version tag must fail loudly.
+assert.equal(scriptTags[0],'20261215-close');
 assert(scriptTags[0].slice(0,8) >= '20261203');
 assert(!html.includes('price:684.000'));
 assert(html.includes("code:'QQQM', secid:'105.QQQM'") && !html.includes("code:'QQQ', secid:'105.QQQ'"));
@@ -319,10 +319,20 @@ storage.set('etf-closes-v1-QQQM',JSON.stringify([['2026-11-19',1],['2026-11-23',
 assert.equal(run(`combineHistory(us,[["2026-11-23",3]],${atPatrol}).at(-1)[1]`),267.97);
 storage.clear();
 // Only missing dates can be filled by cache; a live sample may update an unverified date.
-// 2026-12-14 is now a verified close date; the unverified-date probe uses Tuesday 12/15.
-storage.set('etf-closes-v1-513390','[["2026-12-15",2.4]]');
-assert.equal(run('combineHistory(cn,[["2026-12-15",2.5]],new Date("2026-12-15T07:25:00Z")).at(-1)[1]'),2.5);
-assert.equal(run('combineHistory(cn,[],new Date("2026-12-15T07:25:00Z")).at(-1)[1]'),2.4);
+// The probe is the next trading day after the verified tail, frozen at 15:25 Beijing (session closed,
+// but no verified close exists yet), so a newly collected close can never collide with this case.
+const cnTail = run('combineHistory(cn,[],new Date("2099-12-31T07:25:00Z")).at(-1)[0]');
+const probeCursor = new Date(cnTail + 'T12:00:00Z');
+do { probeCursor.setUTCDate(probeCursor.getUTCDate() + 1); }
+while (!run(`isChinaTradingDate("${probeCursor.toISOString().slice(0,10)}")`));
+const probeDate = probeCursor.toISOString().slice(0,10), probeClock = probeDate + 'T07:25:00Z';
+assert.equal(run(`isChinaTradingDate("${probeDate}")`),true);
+assert(probeDate > cnTail, `${probeDate} must follow the verified tail ${cnTail}`);
+const probeBaseline = JSON.parse(run(`JSON.stringify(combineHistory(cn,[],new Date("${probeClock}")).map(r=>r[0]))`));
+assert(!probeBaseline.includes(probeDate), `${probeDate} must not already be a verified close`);
+storage.set('etf-closes-v1-513390',JSON.stringify([[probeDate,2.4]]));
+assert.equal(run(`combineHistory(cn,[["${probeDate}",2.5]],new Date("${probeClock}")).at(-1)[1]`),2.5);
+assert.equal(run(`combineHistory(cn,[],new Date("${probeClock}")).at(-1)[1]`),2.4);
 assert.equal(run('combineHistory(cn,[["2026-12-01",9.9]],new Date("2026-12-01T07:25:00Z")).at(-1)[1]'),2.366);
 // A verified 12/07 close also rejects cache and live overrides.
 assert.equal(run('combineHistory(cn,[["2026-12-07",9.9]],new Date("2026-12-07T07:25:00Z")).at(-1)[1]'),2.318);

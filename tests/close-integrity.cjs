@@ -9,7 +9,9 @@ const assert=new Proxy(nodeAssert,{
 });
 const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const fixtureName=process.argv[2] || 'close-2026-12-14.json';
+const latestFixtureName=fs.readdirSync(path.join(__dirname,'fixtures')).filter(name=>/^close-\d{4}-\d{2}-\d{2}\.json$/.test(name)).sort().at(-1);
+const fixtureName=process.argv[2] || latestFixtureName;
+assert(fixtureName,'A recorded close fixture is required');
 const fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures',fixtureName),'utf8'));
 const clock=Date.parse(fixture.auditTime),RealDate=Date;
 class AuditDate extends RealDate {
@@ -95,7 +97,14 @@ for(const q of fixture.quotes) {
   }
   assert.equal(raw.iopv,q.iopv);
   const sina=fixture.sinaCrossChecks[q.code],daily=fixture.tencentDailyCrossChecks[q.code];
-  assert.equal(sina.close,q.price);assert.equal(daily[2],q.price);
+  assert.equal(sina.date,lastDate);assert.equal(sina.close,q.price);
+  if(Array.isArray(daily)) {
+    assert.equal(daily[0],lastDate);assert.equal(daily[2],q.price);
+  } else {
+    assert.equal(daily.status,'unavailable');
+    assert.match(daily.source,new RegExp((q.code==='513390'?'sh':'sz')+q.code));
+    assert.equal(typeof daily.error,'string');assert(daily.error.length>0);
+  }
   for(const field of ['open','high','low','previousClose'])assert.equal(sina[field],q[field]);
   assert.equal(selected.nav,q.iopv);
   assert.equal(selected.navIsCloseIopv,true);
@@ -115,8 +124,12 @@ for(const q of fixture.quotes) {
   const navRows=value(`getStaticPublishedNavRows("${q.code}")`);
   assert.deepEqual(navRows.find(row=>row[0]===recorded.date),[recorded.date,recorded.nav]);
   const asOf=navRows.filter(row=>row[0]<=lastDate).at(-1);
-  assert.equal(asOf[0],'2026-12-10');
-  assert.equal(asOf[1],{'513390':1.9478,'159655':1.7122,'159501':1.6300}[q.code]);
+  // Older frozen snapshots may predate a later NAV disclosure; historical curves are retrospective.
+  if(fixtureName===latestFixtureName) {
+    assert.equal(asOf[0],recorded.date);assert.equal(asOf[1],recorded.nav);
+  } else {
+    assert(asOf[0]>=recorded.date&&asOf[0]<=lastDate);assert(asOf[1]>0);
+  }
   const ref=value(`buildHistoricalReferenceRows(combineHistory(${item},[]),getStaticPublishedNavRows("${q.code}")).at(-1)`);
   assert(Math.abs(ref[2]-(q.price/asOf[1]-1)*100)<1e-9);
   // The dated NAV is a valuation reference; the sampled IOPV is a separate instrument, not one number.
