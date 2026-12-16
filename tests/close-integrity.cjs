@@ -124,12 +124,8 @@ for(const q of fixture.quotes) {
   const navRows=value(`getStaticPublishedNavRows("${q.code}")`);
   assert.deepEqual(navRows.find(row=>row[0]===recorded.date),[recorded.date,recorded.nav]);
   const asOf=navRows.filter(row=>row[0]<=lastDate).at(-1);
-  // Older frozen snapshots may predate a later NAV disclosure; historical curves are retrospective.
-  if(fixtureName===latestFixtureName) {
-    assert.equal(asOf[0],recorded.date);assert.equal(asOf[1],recorded.nav);
-  } else {
-    assert(asOf[0]>=recorded.date&&asOf[0]<=lastDate);assert(asOf[1]>0);
-  }
+  // Even the latest close fixture is immutable: later disclosures may extend the retrospective curve.
+  assert(asOf[0]>=recorded.date&&asOf[0]<=lastDate);assert(asOf[1]>0);
   const ref=value(`buildHistoricalReferenceRows(combineHistory(${item},[]),getStaticPublishedNavRows("${q.code}")).at(-1)`);
   assert(Math.abs(ref[2]-(q.price/asOf[1]-1)*100)<1e-9);
   // The dated NAV is a valuation reference; the sampled IOPV is a separate instrument, not one number.

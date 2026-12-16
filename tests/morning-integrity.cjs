@@ -186,7 +186,11 @@ console.log('PASS: three real A-share raw payloads — status offset, IOPV offse
   const verifiedTail=json('getStaticPublishedNavRows("513390").at(-1)');
   assert.equal(dated.at(-1)[0],verifiedTail[0]);
   assert.equal(dated.at(-1)[1],verifiedTail[1]);
-  assert(!dated.some(row=>['2026-12-05','2026-12-14','bad-date'].includes(row[0])));
+  assert(!dated.some(row=>['2026-12-05','bad-date'].includes(row[0])));
+  // 12/14 is now independently verified; reject the injected remote value, not the legitimate date.
+  const verifiedDecember14=json('getStaticPublishedNavRows("513390").find(row=>row[0]==="2026-12-14")');
+  assert.equal(dated.find(row=>row[0]==='2026-12-14')?.[1],verifiedDecember14?.[1]);
+  assert(!dated.some(row=>row[0]==='2026-12-14'&&row[1]===2.3));
   assert.equal(ctx.capturedRows.at(-1)[0],fixture.expectedHistory.ashareLastDate);
   console.log('PASS: remote NAV conflict, non-trading date and future date cannot overwrite verified references');
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,0 +1,14 @@
+{
+  "checkedAt": "2026-12-16T02:07:50Z",
+  "fixedTargets": ["513390", "159655", "159501", "QQQM"],
+  "publishedNavSource": "https://api.fund.eastmoney.com/f10/lsjz?fundCode={code}&pageIndex=1&pageSize=5",
+  "publishedNav": {
+    "513390": {"date":"2026-12-14","nav":1.9458},
+    "159655": {"date":"2026-12-14","nav":1.7011},
+    "159501": {"date":"2026-12-14","nav":1.6283}
+  },
+  "qqqmSource": "https://qt.gtimg.cn/q=sh513390,sz159655,sz159501,usQQQM",
+  "rawUsQQQM": "200~纳斯达克100指数ETF-Invesco~QQQM.OQ~257.95~260.22~262.45~5330218~0~0~257.21~200~0~0~0~0~0~0~0~0~257.99~200~0~0~0~0~0~0~0~0~~2026-12-15 16:00:01~-2.27~-0.87~263.16~257.88~USD~5330218~1387670368~~~~~~2.03~~~Invesco Exchange Traded Fd Tr Ii Nasdaq 100 Etf~~314.12~228.22~0~~~~2.37~-3.58~GP-ETF~~~-6.49~-5.34~-15.50~~~1.07~~~260.34~~~~403490000~",
+  "qqqmHistory": {"date":"2026-12-15","close":257.95,"rows":240,"yahooStatus":"HTTP 429; using QQQM own Tencent regular close, no proxy"},
+  "ashareState": {"status":"S","volume":0,"ohlcDisplay":"--","iopvUsage":"halted reference only; no intraday close or realtime NAV fabricated"}
+}
