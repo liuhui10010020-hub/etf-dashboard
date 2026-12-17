@@ -78,7 +78,9 @@ for(const q of fixture.quotes.filter(x=>x.code !== 'QQQM')) {
   const nav = fixture.publishedNav[q.code];
   assert(navRows.length >= 28, `${q.code} dated NAV rows`);
   assert.deepEqual(navRows.filter(r=>r[0]<=nav.date).at(-1), [nav.date, nav.nav]);
-  assert(!navRows.some(r=>r[0] > run(`getMarketDate({code:"${q.code}"})`)));
+  // Rows visible at this frozen clock must be dated, positive valuations; later patrols may append newer dates.
+  const marketDate = run(`getMarketDate({code:"${q.code}"})`);
+  assert(navRows.filter(r=>r[0]<=marketDate).every(r=>/^\d{4}-\d{2}-\d{2}$/.test(r[0])&&r[1]>0));
   const latest = navRows.at(-1);
   const snapshot = json(`getLatestStaticNavSnapshot("${q.code}")`);
   assert.equal(snapshot.date, latest[0]);

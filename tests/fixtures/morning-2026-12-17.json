@@ -1,0 +1,117 @@
+{
+ "checkedAt": "2026-12-17T02:16:22Z",
+ "fixedTargets": [
+  "513390",
+  "159655",
+  "159501",
+  "QQQM"
+ ],
+ "source": "https://qt.gtimg.cn/q=sh513390,sz159655,sz159501,usQQQM",
+ "quotes": [
+  {
+   "code": "513390",
+   "price": 2.275,
+   "previousClose": 2.275,
+   "open": 0.0,
+   "high": 0.0,
+   "low": 0.0,
+   "volume": 0.0,
+   "status": "S",
+   "iopv": 1.9686,
+   "quoteTime": "2026-12-17 10:16:13",
+   "premium": "15.56"
+  },
+  {
+   "code": "159655",
+   "price": 1.893,
+   "previousClose": 1.893,
+   "open": 0.0,
+   "high": 0.0,
+   "low": 0.0,
+   "volume": 0.0,
+   "status": "S",
+   "iopv": 1.7049,
+   "quoteTime": "2026-12-17 10:16:06",
+   "premium": "11.03"
+  },
+  {
+   "code": "159501",
+   "price": 1.95,
+   "previousClose": 1.95,
+   "open": 0.0,
+   "high": 0.0,
+   "low": 0.0,
+   "volume": 0.0,
+   "status": "S",
+   "iopv": 1.6472,
+   "quoteTime": "2026-12-17 10:16:09",
+   "premium": "18.38"
+  },
+  {
+   "code": "QQQM",
+   "price": 263.01,
+   "previousClose": 257.95,
+   "open": 261.63,
+   "high": 264.32,
+   "low": 258.53,
+   "volume": 4202450.0,
+   "quoteTime": "2026-12-16 16:00:01",
+   "changePercent": 1.96
+  }
+ ],
+ "publishedNavSource": "https://api.fund.eastmoney.com/f10/lsjz?fundCode={code}&pageIndex=1&pageSize=5",
+ "publishedNav": {
+  "513390": {
+   "date": "2026-12-15",
+   "nav": 1.9294
+  },
+  "159655": {
+   "date": "2026-12-15",
+   "nav": 1.6823
+  },
+  "159501": {
+   "date": "2026-12-15",
+   "nav": 1.6145
+  }
+ },
+ "rawAshares": {
+  "513390": "1~纳指100ETF博时~513390~2.275~2.275~0.000~0~0~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~~20261217101613~0.000~0.00~0.000~0.000~2.275/0/0~0~0~0.00~~S~0.000~0.000~0.00~63.85~63.85~0.00~2.503~2.048~0.00~0~0.000~~~~~~0.0000~0.0000~0~   A~ETF~7.97~-1.60~~~~2.629~1.840~-4.97~-4.57~-5.44~2806379100~2806379100~~18.74~2806379100~15.56~1.9686~7.82~0.00~1.9294~CNY~0~___D__F__Y~0.000~0~",
+  "159655": "51~标普500ETF华夏~159655~1.893~1.893~0.000~0~0~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~~20261217101606~0.000~0.00~0.000~0.000~1.893/0/0~0~0~0.00~~S~0.000~0.000~0.00~43.86~43.86~0.00~2.082~1.704~0.00~0~0.000~~~~~~0.0000~0.0000~0~   A~ETF~4.30~-2.82~~~~2.081~1.626~-3.12~-2.47~-5.91~2317143045~2317143045~~12.81~2317143045~11.03~1.7049~4.41~0.00~1.6823~CNY~0~~0.000~0~",
+  "159501": "51~纳指ETF嘉实~159501~1.950~1.950~0.000~0~0~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~0.000~0~~20261217101609~0.000~0.00~0.000~0.000~1.950/0/0~0~0~0.00~~S~0.000~0.000~0.00~143.42~143.42~0.00~2.145~1.755~0.00~0~0.000~~~~~~0.0000~0.0000~0~   A~ETF~9.37~-1.81~~~~2.255~1.554~-4.83~-5.16~-6.88~7354986575~7354986575~~21.04~7354986575~18.38~1.6472~9.86~0.00~1.6145~CNY~0~~0.000~0~"
+ },
+ "rawUsQQQM": "200~纳斯达克100指数ETF-Invesco~QQQM.OQ~263.01~257.95~261.63~4202450~0~0~263.50~40~0~0~0~0~0~0~0~0~264.02~160~0~0~0~0~0~0~0~0~~2026-12-16 16:00:01~5.06~1.96~264.32~258.53~USD~4202450~1100152918~~~~~~2.24~~~Invesco Exchange Traded Fd Tr Ii Nasdaq 100 Etf~~314.12~228.22~-120~~~~4.38~-2.29~GP-ETF~~~-4.13~-2.74~-14.55~~~0.80~~~261.79~~~~403620000~",
+ "qqqmHistory": {
+  "date": "2026-12-16",
+  "close": 263.01,
+  "rows": 241,
+  "yahooStatus": "Yahoo v8 daily 12/16 bar still null at capture; QQQM own Tencent regular close, cross-checked with Tencent daily kline and Sina gb_qqqm; after-hours prints excluded, no proxy symbol"
+ },
+ "qqqmHistoryAudit": {
+  "source": "Tencent qt.gtimg.cn usQQQM 2026-12-16 16:00:01 ET; Tencent daily kline; Sina gb_qqqm",
+  "symbol": "QQQM",
+  "currency": "USD",
+  "date": "2026-12-16",
+  "close": 263.01,
+  "open": 261.63,
+  "high": 264.32,
+  "low": 258.53,
+  "previousClose": 257.95,
+  "comparedRows": 241,
+  "note": "QQQM 12/16 regular close 263.01 (+1.96%) is its own print; never QQQ, interpolation or extended-hours prices; no A-share IOPV premium applies."
+ },
+ "ashareState": {
+  "status": "S",
+  "volume": 0,
+  "ohlcDisplay": "--",
+  "quoteDate": "2026-12-17",
+  "iopvUsage": "halted reference only; real sampled IOPV (field 78) kept separate from dated published NAV; no intraday close or realtime NAV fabricated"
+ },
+ "expectedHistory": {
+  "ashareRows": 231,
+  "ashareLastDate": "2026-12-16",
+  "usRows": 241,
+  "usLastDate": "2026-12-16",
+  "usLastClose": 263.01,
+  "usMarketDate": "2026-12-16"
+ }
+}

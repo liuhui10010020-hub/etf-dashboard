@@ -12,9 +12,12 @@ for(const file of ['quote-integrity.js','history-integrity.js'])run(fs.readFileS
 const start=html.indexOf('const DATED_PUBLISHED_NAV_CACHE =');run(html.slice(start,html.indexOf('PORTFOLIO.forEach(p=>{',start)));
 assert.deepEqual(json('ETF_TARGET_CODES'),fixture.fixedTargets);
 for(const [code,nav] of Object.entries(fixture.publishedNav)){
-  assert.deepEqual(json(`getLatestStaticNavSnapshot('${code}')`),nav);
-  assert.deepEqual(json(`PUBLISHED_NAV_CACHE['${code}']`),nav);
+  // The frozen 12/14 disclosure stays an immutable fact; later patrols may extend the retrospective tail.
   assert.deepEqual(json(`getStaticPublishedNavRows('${code}').find(row=>row[0]==='${nav.date}')`),[nav.date,nav.nav]);
+  const latest=json(`getLatestStaticNavSnapshot('${code}')`);
+  assert(latest.date>=nav.date&&latest.nav>0);
+  assert.deepEqual(json(`PUBLISHED_NAV_CACHE['${code}']`),latest);
+  assert.deepEqual(json(`getStaticPublishedNavRows('${code}').at(-1)`),[latest.date,latest.nav]);
 }
 const raw=fixture.rawUsQQQM.split('~');assert.equal(raw[2],'QQQM.OQ');assert.equal(raw[30].slice(0,10),fixture.qqqmHistory.date);
 assert.equal(Number(raw[3]),fixture.qqqmHistory.close);assert(Number(raw[6])>0);
