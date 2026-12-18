@@ -128,8 +128,9 @@ for(const q of fixture.quotes) {
   assert(asOf[0]>=recorded.date&&asOf[0]<=lastDate);assert(asOf[1]>0);
   const ref=value(`buildHistoricalReferenceRows(combineHistory(${item},[]),getStaticPublishedNavRows("${q.code}")).at(-1)`);
   assert(Math.abs(ref[2]-(q.price/asOf[1]-1)*100)<1e-9);
-  // The dated NAV is a valuation reference; the sampled IOPV is a separate instrument, not one number.
-  assert.notEqual(archived[0].slice(0,10),asOf[0]);
+  // Separate provenance, not necessarily separate valuation dates: later NAV disclosures can share T.
+  assert(asOf[0] <= archived[0].slice(0,10));
+  assert.equal(archived[2], q.iopv);
   const referenceTag=run(`navTag({code:"${q.code}",nav:${asOf[1]},navDate:"${asOf[0]}"})`);
   assert.match(referenceTag,/历史参考/);
   assert.doesNotMatch(referenceTag,/收盘IOPV|实时IOPV/);
