@@ -78,15 +78,16 @@ for (const q of fixture.quotes) {
   }
 }
 
-// 3. Independently disclosed 12/15 NAVs anchor the cold cache, mirrored into every read path.
+// 3. Keep the captured 12/15 disclosure immutable; later patrols may extend the retrospective tail.
 const mirror = vm.runInNewContext('(' + html.match(/const PUBLISHED_NAV_CACHE = (\{[\s\S]*?\});/)[1] + ')');
 for (const [code, nav] of Object.entries(fixture.publishedNav)) {
-  assert.deepEqual(json(`getLatestStaticNavSnapshot('${code}')`), nav);
-  assert.deepEqual(json(`PUBLISHED_NAV_CACHE['${code}']`), nav);
   assert.deepEqual(json(`getStaticPublishedNavRows('${code}').find(row=>row[0]==='${nav.date}')`), [nav.date, nav.nav]);
-  assert.equal(mirror[code].date, nav.date);
-  assert.equal(mirror[code].nav, nav.nav);
-  assert.equal(run(`getStaticPublishedNavRows('${code}').at(-1)[0]`), nav.date);
+  const latest = json(`getLatestStaticNavSnapshot('${code}')`);
+  assert(latest.date >= nav.date && latest.nav > 0);
+  assert.deepEqual(json(`PUBLISHED_NAV_CACHE['${code}']`), latest);
+  assert.equal(mirror[code].date, latest.date);
+  assert.equal(mirror[code].nav, latest.nav);
+  assert.deepEqual(json(`getStaticPublishedNavRows('${code}').at(-1)`), [latest.date, latest.nav]);
 }
 assert.equal(run('getLatestStaticNavSnapshot("QQQM")'), null);
 
@@ -149,10 +150,12 @@ for (const q of fixture.quotes) {
   run(`recordIopv(${item},{f43:${q.price},f47:0,quoteTime:"${q.quoteTime}",stale:${cand.stale},suspended:${cand.suspended},noTrades:${cand.noTrades},missingPrice:${cand.missingPrice}},new Date("${fixture.checkedAt}"))`);
   assert.equal(run(`readIopvArchive(${item}).length`), before);
   assert.equal(run(`getArchivedCloseIopv(${item},"2026-12-17")`), null);
-  // The dated 12/15 NAV remains a separate instrument from the sampled halt IOPV.
+  // The captured 12/15 NAV remains separate from halt IOPV; newer disclosed tails are allowed.
   assert.notEqual(q.iopv, fixture.publishedNav[q.code].nav);
   const dated = json(`getLatestStaticNavSnapshot('${q.code}')`);
-  assert.equal(dated.date, fixture.publishedNav[q.code].date);
+  assert(dated.date >= fixture.publishedNav[q.code].date);
+  assert.deepEqual(json(`getStaticPublishedNavRows('${q.code}').find(row=>row[0]==='${fixture.publishedNav[q.code].date}')`),
+    [fixture.publishedNav[q.code].date, fixture.publishedNav[q.code].nav]);
 }
 assert.equal(storage.size, 0);
 assert.equal(timers.size, 0);
