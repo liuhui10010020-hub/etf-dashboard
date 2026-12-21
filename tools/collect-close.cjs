@@ -15,6 +15,8 @@ for(const code of targets){
  if(us)rawUsQQQM=raw;else rawAshares[code]=raw;
  const quoteTime=us?a[30]:a[30].replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/,'$1-$2-$3 $4:$5:$6');
  const iopv=us?null:Number(a[78]);
+ if(!us && (a[40].trim()==='S' || ![a[5],a[33],a[34],a[6]].every(v=>Number(v)>0))) throw Error('Suspended/no-trade response cannot become a completed close '+code);
+ if(!us && (Number(a[30].slice(8,12))>1535)) throw Error('Outside closing IOPV window '+code);
  quotes.push({code,price:Number(a[3]),previousClose:Number(a[4]),open:Number(a[5]),high:Number(a[33]),low:Number(a[34]),volume:Number(a[6]),status:a[40].trim(),quoteTime,sessionState:'closed',changePercent:Number(a[32]),iopv,premium:us?null:((Number(a[3])/iopv-1)*100).toFixed(2)});
 }
 const sinaRaw=new TextDecoder('gb18030').decode(fetchText('https://hq.sinajs.cn/list=sh513390,sz159655,sz159501','https://finance.sina.com.cn/'));

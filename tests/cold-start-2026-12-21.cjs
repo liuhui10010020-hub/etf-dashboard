@@ -2,7 +2,7 @@
 // Real mixed-session response replay: two halts, one live ETF, QQQM completed own close.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8'),f=require('./fixtures/morning-2026-12-21.json');
-const clock=Date.parse(f.checkedAt);class Clock extends Date{constructor(...a){super(...(a.length?a:[clock]));}static now(){return clock;}}
+let clock=Date.parse(f.checkedAt);class Clock extends Date{constructor(...a){super(...(a.length?a:[clock]));}static now(){return clock;}}
 const storage=new Map();
 const ctx=vm.createContext({Date:Clock,Intl,Map,Set,console,window:{},document:{getElementById:()=>null},setTimeout:()=>1,clearTimeout:()=>{},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
 const run=c=>vm.runInContext(c,ctx),json=c=>JSON.parse(run('JSON.stringify('+c+')'));
@@ -49,6 +49,13 @@ for(const q of f.quotes){
   assert.equal(cand.f46,q.open);assert.equal(cand.f44,q.high);assert.equal(cand.f45,q.low);
   assert.equal(selected.navIsLatest,true);assert.equal(run('cls('+cand.f170+')'),'up');
  }
+}
+clock=Date.parse('2026-12-21T08:00:00Z');
+for(const [stamp,allowed] of [['20261221153500',true],['20261221153600',false],['20261221160000',false]]){
+ const raw={...parsed['513390'],quoteTime:stamp};
+ const p=json('selectNav({code:"513390",isUsStock:false},'+JSON.stringify({'513390':raw})+')');
+ assert.equal(p.navIsHaltIopv,allowed,'halt IOPV reference must honor 15:35 cutoff '+stamp);
+ assert.equal(p.navIsLatest,false);assert.equal(p.navIsCloseIopv,false);
 }
 assert.equal(run('cls(-1)'),'down');assert.equal(run('cls(0)'),'flat');
 console.log('PASS: December 21 mixed-session cold start — 233 A-share closes, 243 QQQM own closes; dated 12/17 NAV mirror; halted reference IOPV vs live IOPV; no OHLC invention or intraday close; fixed identities and holdings preserved');

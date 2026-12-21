@@ -17,6 +17,13 @@ function collect(options={}) {
   if(options.intraday) {
     const fields=rawAshares['513390'].split('~');fields[30]='20261215145900';rawAshares['513390']=fields.join('~');
   }
+  if(options.halted || options.noVolume || options.lateClose) {
+    const fields=rawAshares['513390'].split('~');
+    if(options.halted) fields[40]='S';
+    if(options.noVolume) fields[6]='0';
+    if(options.lateClose) fields[30]='20261215153600';
+    rawAshares['513390']=fields.join('~');
+  }
   const rawUs=options.wrongUsSymbol?fixture.rawUsQQQM.replace('QQQM.OQ','QQQ.OQ'):fixture.rawUsQQQM;
   const tx=fixture.fixedTargets.map(code=>'v_'+(code==='QQQM'?'us':code==='513390'?'sh':'sz')+code+'="'+(code==='QQQM'?rawUs:rawAshares[code])+'";').join('\n');
   const sina=fixture.fixedTargets.filter(c=>c!=='QQQM').map(code=>{
@@ -69,5 +76,8 @@ for(const code of fixture.fixedTargets.filter(c=>c!=='QQQM'))assert(Array.isArra
 assert.throws(()=>collect({noSina:true}),/independent quote provider unavailable/);
 assert.throws(()=>collect({badOpen:true}),/OHLC mismatch 513390 open/);
 assert.throws(()=>collect({intraday:true}),/Date mismatch 513390/);
+assert.throws(()=>collect({halted:true}),/Suspended\/no-trade response/);
+assert.throws(()=>collect({noVolume:true}),/Suspended\/no-trade response/);
+assert.throws(()=>collect({lateClose:true}),/Outside closing IOPV window/);
 assert.throws(()=>collect({wrongUsSymbol:true}),/QQQM own completed regular close required/);
 console.log('PASS: collector keeps Sina independent checks mandatory, tolerates explicitly recorded optional daily failures, rejects mismatched OHLC/intraday closes/proxy US symbols, preserves QQQM own close and actual Yahoo failure');

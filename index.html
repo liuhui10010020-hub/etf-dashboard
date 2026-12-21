@@ -799,7 +799,7 @@ function fetchAll(){
       // 停牌/无成交仅保留实采 IOPV 参考；源不提供独立估值时点，不认证为实时。
       // 当日与响应新鲜度只约束接口采集时点，不能证明估值本身实时更新。
       const haltIopv = !p.isUsStock && !p.navIsLatest && badQuote && sameDayIopv &&
-        (afterClose ? quoteMinutes >= 900 : isIopvCurrent(p, iopv, quoteTime));
+        (afterClose ? quoteMinutes >= 900 && quoteMinutes <= 935 : isIopvCurrent(p, iopv, quoteTime));
       if (p.navIsLatest) {
         p.nav = iopv;
         p.navFallbackDate = quoteTime;
