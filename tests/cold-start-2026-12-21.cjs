@@ -51,11 +51,12 @@ for(const q of f.quotes){
  }
 }
 clock=Date.parse('2026-12-21T08:00:00Z');
-for(const [stamp,allowed] of [['20261221153500',true],['20261221153600',false],['20261221160000',false]]){
+for(const [stamp,haltAllowed,closeExpected] of [['20261221153500',true,false],['20261221153600',false,true],['20261221160000',false,true]]){
  const raw={...parsed['513390'],quoteTime:stamp};
  const p=json('selectNav({code:"513390",isUsStock:false},'+JSON.stringify({'513390':raw})+')');
- assert.equal(p.navIsHaltIopv,allowed,'halt IOPV reference must honor 15:35 cutoff '+stamp);
- assert.equal(p.navIsLatest,false);assert.equal(p.navIsCloseIopv,false);
+ assert.equal(p.navIsHaltIopv,haltAllowed,'halt IOPV reference must honor 15:35 cutoff '+stamp);
+ assert.equal(p.navIsLatest,false);assert.equal(p.navIsCloseIopv,closeExpected);
+ if(closeExpected) assert.equal(p.navFallbackDate,'2026-12-21 15:07:58');
 }
 assert.equal(run('cls(-1)'),'down');assert.equal(run('cls(0)'),'flat');
 console.log('PASS: December 21 mixed-session cold start — 233 A-share closes, 243 QQQM own closes; dated 12/17 NAV mirror; halted reference IOPV vs live IOPV; no OHLC invention or intraday close; fixed identities and holdings preserved');
