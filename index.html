@@ -242,9 +242,9 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
   }
 })();
 </script>
-<script src="quote-integrity.js?v=20261222-close"></script>
-<script src="history-integrity.js?v=20261222-close"></script>
-<script src="extended-quotes.js?v=20261222-close"></script>
+<script src="quote-integrity.js?v=20261222-closer2"></script>
+<script src="history-integrity.js?v=20261222-closer2"></script>
+<script src="extended-quotes.js?v=20261222-closer2"></script>
 <script>
 window.onerror = function(msg, url, line, _col, _err) { console.error("Global JS Error:", msg, "at line", line); };
 /* global STATIC_HIST_DATA, echarts */
@@ -326,7 +326,7 @@ function getLatestStaticNavSnapshot(code){
 }
 
 PORTFOLIO.forEach(p=>{
-  if(p.isUsStock) return;
+  if(isUsEtf(p)) return;
   const snapshot = getLatestStaticNavSnapshot(p.code);
   if(snapshot){
     p.nav = snapshot.nav;
@@ -408,7 +408,7 @@ function renderCards(){
       </div>
       <div class="quote-note" id="qn-${p.code}"></div>
       <div class="grid2">
-        ${p.isUsStock ? `<div class="kv"><span class="k">盘前/盘后价格</span><span class="v" id="extpx-${p.code}">--</span></div>
+        ${isUsEtf(p) ? `<div class="kv"><span class="k">盘前/盘后价格</span><span class="v" id="extpx-${p.code}">--</span></div>
         <div class="kv"><span class="k">盘前/盘后涨跌</span><span class="v live" id="extcg-${p.code}">--</span></div>` :
         `<div class="kv"><span class="k" id="nvl-${p.code}">已公布净值参考</span><span class="v" id="nav-${p.code}">${navTag(p)}</span></div>
         <div class="kv"><span class="k" id="prl-${p.code}">实时溢价率</span><span class="v live" id="pr-${p.code}">--</span></div>`}
@@ -416,11 +416,11 @@ function renderCards(){
 
         <div class="kv"><span class="k">最高 / 最低</span><span class="v" id="hl-${p.code}">--</span></div>
         ${p.isCompare
-          ? `<div class="kv"><span class="k">${p.isUsStock ? '涨跌参考前收' : '昨收'}</span><span class="v" id="pc-${p.code}">--</span></div><div class="kv"><span class="k">平均成本</span><span class="v" style="color:var(--txt3)">无持仓</span></div>`
+          ? `<div class="kv"><span class="k">${isUsEtf(p) ? '涨跌参考前收' : '昨收'}</span><span class="v" id="pc-${p.code}">--</span></div><div class="kv"><span class="k">平均成本</span><span class="v" style="color:var(--txt3)">无持仓</span></div>`
           : `<div class="kv"><span class="k">平均成本</span><span class="v" style="color:var(--gold)">${fmt(p.avgCost,4)}</span></div>
              <div class="kv"><span class="k">成本 vs 现价</span><span class="v live" id="cp-${p.code}">--</span></div>`}
       </div>
-      <div class="prem-bar" ${p.isUsStock ? 'style="display:none"' : ''}>
+      <div class="prem-bar" ${isUsEtf(p) ? 'style="display:none"' : ''}>
         <div class="prem-label"><span id="plb-${p.code}">溢价水平</span><span id="plt-${p.code}">--</span></div>
 
         <div class="prem-track"><div class="prem-fill" id="pf-${p.code}" style="width:0"></div></div>
@@ -513,7 +513,7 @@ function applyLive(p, d, archive = true){
   }
   cgEl.classList.remove('skel');
 
-  if(p.isUsStock && d.sessionState === 'closed' && !d.stale) cgEl.textContent += ' · 最近常规收盘';
+  if(isUsEtf(p) && d.sessionState === 'closed' && !d.stale) cgEl.textContent += ' · 最近常规收盘';
   const noteEl = $(`#qn-${c}`);
   if(noteEl){ noteEl.textContent = quoteNote(p, d); }
 
@@ -535,7 +535,7 @@ function applyLive(p, d, archive = true){
   const pcEl=$(`#pc-${c}`);
   if(pcEl) {
     pcEl.textContent=fmtMetric(d.f60,3);
-    pcEl.title=validPositive(d.f60) ? (p.isUsStock ? '行情源涨跌幅基准，除息日可能经分红调整；历史图保留未复权真实收盘，二者不一定相等。' : '') : '源未提供昨收';
+    pcEl.title=validPositive(d.f60) ? (isUsEtf(p) ? '行情源涨跌幅基准，除息日可能经分红调整；历史图保留未复权真实收盘，二者不一定相等。' : '') : '源未提供昨收';
   }
 
   const premLabel = p.navIsLunchIopv ? '午间参考溢价率' : (d.stale ? '参考溢价率' : (p.navIsLatest ? '实时溢价率' : (p.navIsCloseIopv ? '收盘溢价率' : '参考溢价率')));
@@ -544,7 +544,7 @@ function applyLive(p, d, archive = true){
   const premBarLabelEl=$(`#plb-${c}`);
   if(premBarLabelEl) premBarLabelEl.textContent = premLabel.replace('率', '水平');
 
-  if (!p.isUsStock && validPositive(p.nav) && d.valid) {
+  if (!isUsEtf(p) && validPositive(p.nav) && d.valid) {
     const price = d.f43;
     const prem = price/p.nav - 1;
     const prEl=$(`#pr-${c}`);
@@ -566,7 +566,7 @@ function applyLive(p, d, archive = true){
       pltEl.className=cls(prem);
     }
     if(archive) recordIopv(p, d);
-  } else if (!p.isUsStock) {
+  } else if (!isUsEtf(p)) {
     const prEl=$(`#pr-${c}`), pfEl=$(`#pf-${c}`), pltEl=$(`#plt-${c}`);
     if(prEl){ prEl.textContent='--（无有效IOPV/净值参考）'; prEl.className='v flat'; }
     if(pfEl) pfEl.style.width='0%';
@@ -740,14 +740,14 @@ function fetchTencentQuotes(items, cb) {
             f46: parseFloat(pts[5]),
             f47: parseFloat(pts[6]),
             // Tencent A-share amount is in ten-thousand CNY; keep the normalized field in CNY.
-            f48: !p.isUsStock ? parseFloat(pts[37]) * 10000 : null,
+            f48: !isUsEtf(p) ? parseFloat(pts[37]) * 10000 : null,
             f44: parseFloat(pts[33]),
             f45: parseFloat(pts[34]),
             f170: parseFloat(pts[32]),
             quoteTime: pts[30],
             status: String(pts[40] || '').trim(),
             extPrice: null, // Field 67 is not a timestamped extended-session quote.
-            iopv: !p.isUsStock && pts.length > 78 ? parseFloat(pts[78]) : null
+            iopv: !isUsEtf(p) && pts.length > 78 ? parseFloat(pts[78]) : null
           };
         }
       }
@@ -795,10 +795,10 @@ function fetchAll(){
       p.navIsHaltIopv = false;
       p.navIsLatest = !badQuote && isIopvCurrent(p, iopv, quoteTime);
       const beijingMinutes = bj.getUTCHours() * 60 + bj.getUTCMinutes();
-      p.navIsLunchIopv = !p.isUsStock && p.navIsLatest && beijingMinutes >= 690 && beijingMinutes < 780;
+      p.navIsLunchIopv = !isUsEtf(p) && p.navIsLatest && beijingMinutes >= 690 && beijingMinutes < 780;
       // 停牌/无成交仅保留实采 IOPV 参考；源不提供独立估值时点，不认证为实时。
       // 当日与响应新鲜度只约束接口采集时点，不能证明估值本身实时更新。
-      const haltIopv = !p.isUsStock && !p.navIsLatest && badQuote && sameDayIopv &&
+      const haltIopv = !isUsEtf(p) && !p.navIsLatest && badQuote && sameDayIopv &&
         (afterClose ? quoteMinutes >= 900 && quoteMinutes <= 935 : isIopvCurrent(p, iopv, quoteTime));
       if (p.navIsLatest) {
         p.nav = iopv;
@@ -807,7 +807,7 @@ function fetchAll(){
         p.nav = iopv;
         p.navFallbackDate = quoteTime;
         p.navIsHaltIopv = true;
-      } else if (!p.isUsStock) {
+      } else if (!isUsEtf(p)) {
         // 收盘后腾讯 IOPV 不再算“实时”，但当日收盘 IOPV 仍是正确的溢价基准；缺失时才回退已披露净值。
         const archived = typeof getArchivedCloseIopv === 'function' ? getArchivedCloseIopv(p, sessionDate) : null;
         const sessionIopv = !badQuote && afterClose && validPositive(iopv) && quoteTime.slice(0,10) === sessionDate &&
@@ -915,9 +915,9 @@ function getStaticHistory(item) {
 }
 
 function renderStaticHistory(item) {
-  const fallback = buildHistoricalReferenceRows(combineHistory(item, []), getStaticPublishedNavRows(item.code));
+  const fallback = buildHistoricalReferenceRows(combineHistory(item, []), getStaticPublishedNavRows(item.code), item);
   if (!fallback.length) return false;
-  item.historySource = item.isUsStock ? `QQQM自身历史缓存 / 腾讯常规收盘截至${fallback.at(-1)[0]}` :
+  item.historySource = isUsEtf(item) ? `QQQM自身历史缓存 / 腾讯常规收盘截至${fallback.at(-1)[0]}` :
     '收盘缓存 / T日净值优先（未披露日沿用历史参考）';
   renderChart(item, fallback);
   return true;
@@ -954,9 +954,9 @@ function renderChart(item, data) {
   chart.__priceRows = data; // Cache for realtime updates
 
   const priceRows = data;
-  const priceSeriesLabel = item.isUsStock ? 'QQQM自身收盘价' : '收盘价';
+  const priceSeriesLabel = isUsEtf(item) ? 'QQQM自身收盘价' : '收盘价';
   // Daily IOPV points use the same verified closing window as the cards, not a later response.
-  const observed = item.isUsStock ? [] : readIopvArchive(item).filter(row => {
+  const observed = isUsEtf(item) ? [] : readIopvArchive(item).filter(row => {
     const minutes = Number(row[0].slice(11,13)) * 60 + Number(row[0].slice(14,16));
     return minutes >= 900 && minutes <= 935;
   });
@@ -983,7 +983,7 @@ function renderChart(item, data) {
     title: {
       text: item.name + ' (' + item.code + ')',
       textStyle: { color: '#e6edf3', fontSize: 15, fontWeight: 'bold' },
-      subtext: `${item.historySource || priceSeriesLabel} · 截至 ${lastDate}${item.isUsStock ? '' : ' · 黄线=历史参考溢价率' + (observed.length ? ' · 紫线/点=实采IOPV溢价率' : '')}${item.trades.length ? ' · 红点=买入' : ''}`,
+      subtext: `${item.historySource || priceSeriesLabel} · 截至 ${lastDate}${isUsEtf(item) ? '' : ' · 黄线=历史参考溢价率' + (observed.length ? ' · 紫线/点=实采IOPV溢价率' : '')}${item.trades.length ? ' · 红点=买入' : ''}`,
       subtextStyle: { color: '#8b97a7', fontSize: 11 }
     },
     tooltip: { 
@@ -991,7 +991,7 @@ function renderChart(item, data) {
       axisPointer: { type: 'cross' },
       valueFormatter: (value) => (typeof value === 'number' ? value.toFixed(3) : value)
     },
-    legend: { data: item.isUsStock ? [priceSeriesLabel] : [priceSeriesLabel, '历史参考溢价率(%)', ...(observed.length ? ['收盘实采IOPV溢价率(%)'] : [])], textStyle: { color: '#8b97a7' }, top: 0, right: 0 },
+    legend: { data: isUsEtf(item) ? [priceSeriesLabel] : [priceSeriesLabel, '历史参考溢价率(%)', ...(observed.length ? ['收盘实采IOPV溢价率(%)'] : [])], textStyle: { color: '#8b97a7' }, top: 0, right: 0 },
     grid: { left: 56, right: 96, top: 80, bottom: 64, containLabel: true },
     xAxis: { type: 'category', data: dates, axisLine: { lineStyle: { color: '#1f2733' } },
       axisLabel: { color: '#8b97a7', hideOverlap: true, showMaxLabel: true,
@@ -999,7 +999,7 @@ function renderChart(item, data) {
           (index === 0 || value === lastDate || index % Math.max(1, Math.ceil(priceRows.length / 6)) === 0),
         formatter: value => value.slice(0,10) }
     },
-    yAxis: item.isUsStock ? [
+    yAxis: isUsEtf(item) ? [
       { type: 'value', name: priceSeriesLabel, scale: true, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } }, axisLabel: { color: '#8b97a7' } }
     ] : [
       {
@@ -1021,7 +1021,7 @@ function renderChart(item, data) {
 
 
 
-    series: item.isUsStock ? [
+    series: isUsEtf(item) ? [
       {
         name: priceSeriesLabel,
         type: 'line',

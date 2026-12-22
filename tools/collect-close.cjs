@@ -12,6 +12,8 @@ for(const code of targets){
  const match=rawText.match(new RegExp('v_'+market+code+'="([^"]+)"'));
  if(!match)throw Error('Missing raw '+code);
  const raw=match[1],a=raw.split('~'),us=code==='QQQM';
+ if((us && a[2]!=='QQQM.OQ') || (!us && a[2]!==code))
+  throw Error(us?'QQQM own completed regular close required':'Unexpected A-share identity '+code);
  if(us)rawUsQQQM=raw;else rawAshares[code]=raw;
  const quoteTime=us?a[30]:a[30].replace(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/,'$1-$2-$3 $4:$5:$6');
  const iopv=us?null:Number(a[78]);
@@ -44,14 +46,12 @@ for(const code of targets.filter(c=>c!=='QQQM')){
   publishedNav[code]=navResponses[code][0];
  }catch(e){navResponses[code]={status:'unavailable',error:e.message};}
 }
-let qqqmHistoryAudit;
-try{
- const data=JSON.parse(fetchText('https://query1.finance.yahoo.com/v8/finance/chart/QQQM?range=5d&interval=1d').toString()).chart.result[0];
- const index=data.timestamp.length-1;
- qqqmHistoryAudit={source:'https://query1.finance.yahoo.com/v8/finance/chart/QQQM?range=5d&interval=1d',symbol:data.meta.symbol,currency:data.meta.currency,date:new Date(data.timestamp[index]*1000).toLocaleDateString('en-CA',{timeZone:'America/New_York'}),close:data.indicators.quote[0].close[index]};
-}catch(e){
- qqqmHistoryAudit={source:txUrl,symbol:'QQQM',currency:'USD',date:quotes.at(-1).quoteTime.slice(0,10),close:quotes.at(-1).price,yahooStatus:'unavailable; using QQQM own raw regular close, no proxy',yahooError:e.message};
-}
+const historySource='https://query1.finance.yahoo.com/v8/finance/chart/QQQM?range=5d&interval=1d';
+let historyData,historyError;
+try{historyData=JSON.parse(fetchText(historySource).toString()).chart.result[0];}
+catch(e){historyError=e.message;}
+const qqqmHistoryAudit=require('./qqqm-audit.cjs')(historyData,quotes.find(q=>q.code==='QQQM'),
+ {source:historySource,fallbackSource:txUrl,error:historyError});
 const vm=require('node:vm'),clock=Date.parse(auditTime);
 class CaptureDate extends Date {constructor(...args){super(...(args.length?args:[clock]));} static now(){return clock;}}
 const context=vm.createContext({Date:CaptureDate,Intl,Map,Set,window:{},document:{getElementById:()=>null},localStorage:{getItem:()=>null},console});

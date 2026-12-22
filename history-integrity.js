@@ -41,7 +41,10 @@ function combineHistory(item, rows, now = new Date()) {
   sanitizeHistory(item, rows, now).filter(row => !verifiedDates.has(row[0])).forEach(mergeRow);
   return Array.from(map.values()).sort((a,b) => a[0].localeCompare(b[0]));
 }
-function buildHistoricalReferenceRows(rows, officialNavRows = []) {
+function buildHistoricalReferenceRows(rows, officialNavRows = [], item) {
+  // A corrupted caller cache must never create an A-share NAV ratio for QQQM or an alien symbol.
+  if (item && (isUsEtf(item) || !ETF_TARGET_CODES.includes(item.code)))
+    return rows.map(row => [row[0], row[1], null]);
   if (!Array.isArray(officialNavRows) || !officialNavRows.length) return rows;
   const navRows = officialNavRows.filter(row => Array.isArray(row) &&
     /^\d{4}-\d{2}-\d{2}$/.test(row[0]) && validPositive(Number(row[1])))
@@ -58,7 +61,7 @@ function buildHistoricalReferenceRows(rows, officialNavRows = []) {
 }
 let officialNavQueue = Promise.resolve();
 function loadOfficialNavHistory(item) {
-  if (isUsEtf(item)) return Promise.resolve([]);
+  if (isUsEtf(item) || !ETF_TARGET_CODES.includes(item.code)) return Promise.resolve([]);
   officialNavQueue = officialNavQueue.then(() => new Promise(resolve => {
     const previousGlobal = window.Data_netWorthTrend;
     window.Data_netWorthTrend = undefined;
@@ -112,7 +115,7 @@ function recordCompletedClose(item, quote, now = new Date()) {
   const container = document.getElementById('chart-' + item.code);
   const chart = container ? echarts.getInstanceByDom(container) : null;
   if (chart) renderChart(item, buildHistoricalReferenceRows(rows,
-    item.officialNavRows?.length ? item.officialNavRows : getStaticPublishedNavRows(item.code)));
+    item.officialNavRows?.length ? item.officialNavRows : getStaticPublishedNavRows(item.code), item));
   return true;
 }
 function readIopvArchive(item, now = new Date()) {
@@ -206,7 +209,7 @@ async function loadHistoryAndRender(item) {
   });
   const officialNavRows = Array.from(navMap).sort((a,b) => a[0].localeCompare(b[0]));
   item.officialNavRows = officialNavRows;
-  const rows = buildHistoricalReferenceRows(combineHistory(item, []), officialNavRows);
+  const rows = buildHistoricalReferenceRows(combineHistory(item, []), officialNavRows, item);
   const priceSource = item.hasSampledClose ? '已核验收盘缓存 / 行情实采' : '已核验收盘缓存';
   const navDate = officialNavRows.length ? officialNavRows.at(-1)[0] : '';
   const lastCloseDate = rows.length ? rows.at(-1)[0] : '暂无已完成收盘';

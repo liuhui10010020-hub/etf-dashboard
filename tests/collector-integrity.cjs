@@ -48,13 +48,16 @@ function collect(options={}) {
       const code=new URL(url).searchParams.get('fundCode');
       return Buffer.from(JSON.stringify({Data:{LSJZList:fixture.navResponses[code].map(q=>({FSRQ:q.date,DWJZ:q.nav}))}}));
     }
-    if(url.includes('/chart/QQQM'))throw Error('HTTP 429');
+    if(url.includes('/chart/QQQM')) {
+      if(options.yahooData) return Buffer.from(JSON.stringify({chart:{result:[options.yahooData]}}));
+      throw Error('HTTP 429');
+    }
     throw Error('Unexpected URL: '+url);
   };
   const fakeFs={...fs,writeFileSync:(_target,value)=>{saved=JSON.parse(value);}};
   const ctx={Date:AuditDate,Intl,Map,Set,Buffer,TextDecoder:class {decode(b){return b.toString('utf8');}},
     console:{log(){}},__dirname:path.join(root,'tools'),
-    require:name=>name==='node:fs'?fakeFs:name==='node:child_process'?{execFileSync:fetch}:require(name)};
+    require:name=>name==='node:fs'?fakeFs:name==='node:child_process'?{execFileSync:fetch}:name==='./qqqm-audit.cjs'?require('../tools/qqqm-audit.cjs'):require(name)};
   vm.runInNewContext(source,ctx,{filename:'collect-close.cjs'});
   return saved;
 }
@@ -81,3 +84,13 @@ assert.throws(()=>collect({noVolume:true}),/Suspended\/no-trade response/);
 assert.throws(()=>collect({lateClose:true}),/Outside closing IOPV window/);
 assert.throws(()=>collect({wrongUsSymbol:true}),/QQQM own completed regular close required/);
 console.log('PASS: collector keeps Sina independent checks mandatory, tolerates explicitly recorded optional daily failures, rejects mismatched OHLC/intraday closes/proxy US symbols, preserves QQQM own close and actual Yahoo failure');
+
+const own=fixture.quotes.find(q=>q.code==='QQQM');
+const ownBar={meta:{symbol:'QQQM',currency:'USD'},timestamp:[Date.parse(own.quoteTime.replace(' ','T')+'-05:00')/1000],indicators:{quote:[{close:[null]}]}};
+for(const yahooData of [ownBar,{...ownBar,timestamp:[]},{...ownBar,timestamp:undefined},{...ownBar,timestamp:[Date.parse('2026-12-11T21:00:00Z')/1000]}]){
+ const result=collect({yahooData}).qqqmHistoryAudit;
+ assert.equal(result.close,own.price);assert.match(result.yahooError,/unpublished/);assert.match(result.source,/qt\.gtimg/);
+}
+assert.throws(()=>collect({yahooData:{...ownBar,meta:{symbol:'QQQ',currency:'USD'}}}));
+assert.throws(()=>collect({yahooData:{...ownBar,indicators:{quote:[{close:[own.price+1]}]}}}),/cross-check mismatch/);
+console.log('PASS: full closing collector handles unpublished/empty/wrong-date Yahoo bars without a proxy and rejects wrong symbols or actual price conflicts');

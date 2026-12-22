@@ -122,7 +122,7 @@ function createQuoteCandidate(p, raw, source, now = new Date()) {
   const suspended = !isUsEtf(p) && String(raw.status || '').trim().toUpperCase() === 'S' &&
     quoteDate === getMarketDate(p, now);
   const price = validPositive(actual) ? actual : pre;
-  const noTrades = (volume !== null && volume <= 0 && (amount === null || amount <= 0)) ||
+  const noTrades = (volume !== null && volume <= 0) ||
     (!validPositive(open) && !validPositive(high) && !validPositive(low) &&
     !validPositive(volume) && !validPositive(amount));
   const missingPrice = !validPositive(actual);
@@ -216,7 +216,10 @@ function quoteNote(p, d) {
 }
 
 // Public helpers used by index.html's classic scripts.
-Object.assign(window, { fmtMetric, isIopvCurrent, createQuoteCandidate, pickBestQuote, weightedBuyPremium, tradeProfit, quoteNote });
-
-// Public helpers also consumed by the inline dashboard entry point.
-Object.assign(window, { cleanupEtfCache, inheritCurrentHalt });
+if (typeof window !== 'undefined') {
+  Object.assign(window, { fmtMetric, isIopvCurrent, createQuoteCandidate, pickBestQuote, weightedBuyPremium, tradeProfit, quoteNote });
+  Object.assign(window, { cleanupEtfCache, inheritCurrentHalt });
+}
+// Collectors share the exact same holiday and early-close calendar as the dashboard.
+if (typeof module !== 'undefined' && module.exports)
+  module.exports = { isUsTradingDate, getSessionCloseMinutes };

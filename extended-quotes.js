@@ -1,7 +1,7 @@
 /* Tencent's timestamped extended-session quotes. Never infer them from regular quote fields. */
-/* global fetchTencentQuotes, validPositive, getQuoteStamp, getMarketDate, getSessionCloseMinutes, isUsTradingDate */
+/* global fetchTencentQuotes, validPositive, getQuoteStamp, getMarketDate, getSessionCloseMinutes, isUsTradingDate, isUsEtf */
 function fetchUsExtended(items) {
-  return Promise.all(items.filter(p => p.isUsStock).map(p => new Promise(resolve => {
+  return Promise.all(items.filter(isUsEtf).map(p => new Promise(resolve => {
     const key = 'etf_extended_' + p.code + '_' + Date.now();
     const script = document.createElement('script');
     let settled = false;

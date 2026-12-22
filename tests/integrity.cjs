@@ -127,7 +127,7 @@ const scriptTags = Array.from(html.matchAll(/(?:quote-integrity|history-integrit
 assert.equal(scriptTags.length,3);
 assert.equal(new Set(scriptTags).size,1);
 // This patrol ships 12/22 closing assets; a stale or future version tag must fail loudly.
-assert.equal(scriptTags[0],'20261222-close');
+assert.equal(scriptTags[0],'20261222-closer2');
 assert(scriptTags[0].slice(0,8) >= '20261203');
 assert(!html.includes('price:684.000'));
 assert(html.includes("code:'QQQM', secid:'105.QQQM'") && !html.includes("code:'QQQ', secid:'105.QQQ'"));
@@ -693,7 +693,7 @@ assert.equal(run(`inheritCurrentHalt(cn,{...resumedRaw,quoteTime:"2026-11-30 10:
 assert(!html.includes('停牌·实时IOPV'));
 assert(html.includes('估值时点未提供'));
 assert(html.includes('applyLive(p, txQuote, false)'));
-assert(html.includes('buildHistoricalReferenceRows(combineHistory(item, []), getStaticPublishedNavRows(item.code))'));
+assert(html.includes('buildHistoricalReferenceRows(combineHistory(item, []), getStaticPublishedNavRows(item.code), item)'));
 // Execute the real DOM renderer: loss of the denominator clears old premium values.
 const dom=new Map();
 const element=selector=>{
@@ -701,7 +701,7 @@ const element=selector=>{
   return dom.get(selector);
 };
 let archivedCloses=0, archivedIopvs=0;
-const ui=vm.createContext({console,validPositive:context.validPositive,fmt:(n,d)=>Number(n).toFixed(d),
+const ui=vm.createContext({console,validPositive:context.validPositive,isUsEtf:context.isUsEtf,fmt:(n,d)=>Number(n).toFixed(d),
   fmtMetric:context.fmtMetric,quoteNote:context.quoteNote,cls:n=>n>0?'up':n<0?'down':'flat',
   arrow:n=>n>0?'↑':n<0?'↓':'',pct:n=>(n*100).toFixed(2)+'%',
   $:element,recordCompletedClose:()=>archivedCloses++,recordIopv:()=>archivedIopvs++,liveData:{}});
@@ -1023,7 +1023,7 @@ assert.equal(sEl('#s-mktsub').textContent,'报价不完整，暂不计算');
 // December 1 suspension: same-day sampled IOPV is reference, never tradable/live.
 const haltDom = new Map();
 const hEl = sel => { if(!haltDom.has(sel)) haltDom.set(sel,{textContent:'',innerHTML:'',className:'',title:'',style:{},classList:{remove(){},add(){}}}); return haltDom.get(sel); };
-const hu = vm.createContext({console,validPositive:context.validPositive,fmt:(n,d)=>Number(n).toFixed(d),fmtInt:n=>Number(n).toFixed(0),
+const hu = vm.createContext({console,validPositive:context.validPositive,isUsEtf:context.isUsEtf,fmt:(n,d)=>Number(n).toFixed(d),fmtInt:n=>Number(n).toFixed(0),
   fmtMetric:context.fmtMetric,quoteNote:context.quoteNote,tradeProfit:context.tradeProfit,weightedBuyPremium:context.weightedBuyPremium,
   cls:n=>n>0?'up':n<0?'down':'flat',arrow:n=>n>0?'↑':n<0?'↓':'',pct:n=>(n*100).toFixed(2)+'%',
   $:hEl,recordCompletedClose:()=>{},recordIopv:()=>{},liveData:{}});
@@ -1375,7 +1375,7 @@ assert.equal(close1208.qqqmHistoryAudit.currency,'USD');
 assert.equal(close1208.qqqmHistoryAudit.date,'2026-12-07');
 assert(Math.abs(close1208.qqqmHistoryAudit.close-265.27)<0.005);
 // Exercise production parser on the freshly acquired 15:12–15:13 responses, not morning mocks.
-const parserCtx=vm.createContext({window:{},Date,Math,console,setTimeout,clearTimeout,document:{createElement:()=>({remove(){}})}});
+const parserCtx=vm.createContext({window:{},isUsEtf:context.isUsEtf,Date,Math,console,setTimeout,clearTimeout,document:{createElement:()=>({remove(){}})}});
 parserCtx.document.head={appendChild:script=>{
   for(const q of close1208.quotes) parserCtx.window['v_'+(q.code==='QQQM'?'us':q.code==='513390'?'sh':'sz')+q.code]=
     q.code==='QQQM'?close1208.rawUsQQQM:close1208.rawAshares[q.code];
@@ -1516,7 +1516,7 @@ run(`recordIopv({code:"159655",nav:1.7651,navIsCloseIopv:true,navFallbackDate:"2
 assert.equal(storage.has('etf-iopv-v1-159655'),true);
 assert.deepEqual(JSON.parse(run(`JSON.stringify(getArchivedCloseIopv({code:"159655"},"2026-12-10",${pairNow}))`)).slice(0,3),['2026-12-10 15:13:00',1.922,1.7651]);
 assert.match(html,/d\.suspended \? '实采IOPV（停牌参考）' : '实采IOPV（无成交参考）'/);
-assert.match(html,/priceSeriesLabel = item\.isUsStock \? 'QQQM自身收盘价'/);
+assert.match(html,/priceSeriesLabel = isUsEtf\(item\) \? 'QQQM自身收盘价'/);
 storage.clear();
 console.log(`PASS: ${assertionCount} assertions; archived IOPV cannot be relabelled as a new sample; mismatched legacy close pairs rejected; halt/no-trade labels distinguished; QQQM history label accurate`);
 
@@ -1536,7 +1536,7 @@ assert.equal(close1209.qqqmHistoryAudit.currency,'USD');
 assert.equal(close1209.qqqmHistoryAudit.date,'2026-12-08');
 assert(Math.abs(close1209.qqqmHistoryAudit.close-267.53)<0.005);
 // Production parser must read the raw 12/09 payloads, not fixture-shaped mocks.
-const parser1209Ctx=vm.createContext({window:{},Date,Math,console,setTimeout,clearTimeout,document:{createElement:()=>({remove(){}})}});
+const parser1209Ctx=vm.createContext({window:{},isUsEtf:context.isUsEtf,Date,Math,console,setTimeout,clearTimeout,document:{createElement:()=>({remove(){}})}});
 parser1209Ctx.document.head={appendChild:script=>{
   for(const q of close1209.quotes) parser1209Ctx.window['v_'+(q.code==='QQQM'?'us':q.code==='513390'?'sh':'sz')+q.code]=
     q.code==='QQQM'?close1209.rawUsQQQM:close1209.rawAshares[q.code];
