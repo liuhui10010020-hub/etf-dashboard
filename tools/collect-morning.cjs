@@ -22,9 +22,9 @@ for(const code of fixedTargets){
  }
 }
 const historySource='https://query1.finance.yahoo.com/v8/finance/chart/QQQM?range=1y&interval=1d';
-const data=JSON.parse(fetchText(historySource).toString()).chart.result[0];assert.equal(data.meta.symbol,'QQQM');assert.equal(data.meta.currency,'USD');
-const i=data.timestamp.length-1,qqqmHistoryAudit={source:historySource,symbol:data.meta.symbol,currency:data.meta.currency,date:new Date(data.timestamp[i]*1000).toLocaleDateString('en-CA',{timeZone:'America/New_York'}),close:data.indicators.quote[0].close[i]};
-const us=quotes.at(-1);assert.equal(qqqmHistoryAudit.date,us.quoteTime.slice(0,10));assert(Math.abs(qqqmHistoryAudit.close-us.price)<0.005);
+let data,error;
+try{data=JSON.parse(fetchText(historySource).toString()).chart.result[0];}catch(e){error=e.message;}
+const qqqmHistoryAudit=require('./qqqm-audit.cjs')(data,quotes.at(-1),{source:historySource,fallbackSource:source,error});
 const date=new Date(checkedAt).toLocaleDateString('en-CA',{timeZone:'Asia/Shanghai'});
 const fixture={checkedAt,source,fixedTargets,quotes,rawAshares,rawUsQQQM,publishedNav,navResponses,qqqmHistoryAudit};
 const output=path.join(__dirname,'../tests/fixtures/morning-'+date+'.json');
