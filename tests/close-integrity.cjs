@@ -74,7 +74,11 @@ for(const q of fixture.quotes) {
   const rows=value(`combineHistory(${item},[])`);
   assert.equal(rows.length,us?fixture.expectedHistory.usRows:fixture.expectedHistory.ashareRows);
   assert.deepEqual(rows.at(-1),[lastDate,q.price,null]);
-  assert.equal(rows.at(-2)[1],q.previousClose);
+  // QQQM 12/21 is ex-dividend: the adjusted quote reference is not the preceding raw close.
+  if(us && lastDate==='2026-12-21') {
+    assert.deepEqual(rows.at(-2),['2026-12-18',279.05,null]);
+    assert.equal(q.previousClose,278.56);
+  } else assert.equal(rows.at(-2)[1],q.previousClose);
   assert.equal(new Set(rows.map(r=>r[0])).size,rows.length);
   assert(rows.every(r=>r[1]>0));
   storage.set('etf-closes-v1-'+q.code,JSON.stringify([[lastDate,999,99]]));
