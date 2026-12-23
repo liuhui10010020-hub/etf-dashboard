@@ -35,8 +35,10 @@ for(const q of f.quotes){
   assert.equal(f.qqqmHistoryAudit.symbol,'QQQM');assert.equal(f.qqqmHistoryAudit.close,q.price);assert.match(f.qqqmHistoryAudit.yahooError,/unpublished/);
   continue;
  }
- const nav=f.publishedNav[q.code];assert.deepEqual(json('getLatestStaticNavSnapshot('+JSON.stringify(q.code)+')'),nav);
- assert.deepEqual(json('PUBLISHED_NAV_CACHE['+JSON.stringify(q.code)+']'),nav);
+ const nav=f.publishedNav[q.code];
+ assert(json('getStaticPublishedNavRows('+JSON.stringify(q.code)+')').some(r=>r[0]===nav.date&&r[1]===nav.nav),'retain immutable recorded NAV');
+ const latest=json('getLatestStaticNavSnapshot('+JSON.stringify(q.code)+')');assert(latest.date>=nav.date);
+ assert.deepEqual(json('PUBLISHED_NAV_CACHE['+JSON.stringify(q.code)+']'),latest);
  const selected=json('selectNav('+item+','+JSON.stringify({[q.code]:raw})+')');assert.equal(selected.nav,q.iopv);
  assert.equal(selected.navIsCloseIopv,false);assert.notEqual(q.iopv,nav.nav);
  if(q.status==='S'){
