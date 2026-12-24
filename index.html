@@ -704,7 +704,7 @@ function fetchFallbackData(p, cb) {
     finally { delete window[cbName]; if(script.parentNode) script.parentNode.removeChild(script); }
   };
   const url = 'https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=' + p.secid + 
-    '&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=1&beg=20240101&end=20500101&cb=' + cbName;
+    '&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56&klt=101&fqt=0&beg=20240101&end=20500101&cb=' + cbName;
   const script = document.createElement('script');
   script.src = url;
   script.onerror = ()=>{ if(done) return; done = true; try{cb(null)}catch {} delete window[cbName]; if(script.parentNode) script.parentNode.removeChild(script); };

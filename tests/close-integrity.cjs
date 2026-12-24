@@ -150,12 +150,15 @@ storage.clear();
 run(html.slice(html.indexOf('function fetchFallbackData('),html.indexOf('// 移除 fetchNavFromPingzhong')));
 let fallbackPayload;
 context.captureFallback=data=>{fallbackPayload=data;};
-function checkFallback(data) {
+function checkFallback(data, item={code:'513390',secid:'1.513390'}) {
   context.document.head.appendChild=script=>{
-    const callback=new URL(script.src).searchParams.get('cb');
+    const request=new URL(script.src);
+    assert.equal(request.searchParams.get('fqt'),'0','Fallback OHLC must remain unadjusted actual own prices');
+    assert.equal(request.searchParams.get('secid'),item.secid);
+    const callback=request.searchParams.get('cb');
     context.window[callback]({data});
   };
-  run('fetchFallbackData({code:"513390",secid:"1.513390"},captureFallback)');
+  run(`fetchFallbackData(${JSON.stringify(item)},captureFallback)`);
   return fallbackPayload.data;
 }
 const loneBar='2026-12-11,2.240,2.244,2.258,2.229,549771';
@@ -170,6 +173,16 @@ assert.equal(Number(explicitPrevious.f170.toFixed(2)),-2.94);
 const twoBars=checkFallback({klines:['2026-12-10,2.311,2.312,2.322,2.308,297890',loneBar]});
 assert.equal(twoBars.f60,2.312);
 assert.equal(Number(twoBars.f170.toFixed(2)),-2.94);
+const ownFallback=checkFallback({klines:[
+  '2026-12-22,276,275.61,277,274,2000000',
+  '2026-12-23,275.07,278.89,279.08,274.42,2241223'
+]},{code:'QQQM',secid:'105.QQQM',isUsStock:true});
+assert.equal(ownFallback.f43,278.89);
+assert.equal(ownFallback.f60,275.61);
+assert.equal(ownFallback.f46,275.07);
+assert.equal(ownFallback.f44,279.08);
+assert.equal(ownFallback.f45,274.42);
+assert.equal(ownFallback.iopv,undefined);
 // Close IOPV gets a non-realtime color and explicit valuation-time uncertainty.
 run(html.slice(html.indexOf('function getFallbackNavLabel('),html.indexOf('// Quote validation')));
 assert.match(run('navTag({code:"513390",nav:1.9476,navIsCloseIopv:true})'),/color:var\(--cyan\)/);
