@@ -126,8 +126,8 @@ assert.equal((html.match(/src="(?:quote-integrity|history-integrity|extended-quo
 const scriptTags = Array.from(html.matchAll(/(?:quote-integrity|history-integrity|extended-quotes)\.js\?v=([^\"]+)/g), m => m[1]);
 assert.equal(scriptTags.length,3);
 assert.equal(new Set(scriptTags).size,1);
-// This patrol ships 12/23 closing assets; a stale or future version tag must fail loudly.
-assert.equal(scriptTags[0],'20261223-close1');
+// This patrol ships 12/24 morning assets; a stale or future version tag must fail loudly.
+assert.equal(scriptTags[0],'20261224-morning1');
 assert(scriptTags[0].slice(0,8) >= '20261203');
 assert(!html.includes('price:684.000'));
 assert(html.includes("code:'QQQM', secid:'105.QQQM'") && !html.includes("code:'QQQ', secid:'105.QQQ'"));
