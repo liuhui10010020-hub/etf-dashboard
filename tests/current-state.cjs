@@ -24,8 +24,15 @@ for(const code of ['513390','159655','159501','QQQM']) {
   let snapshot=null;
   const rows=run(`combineHistory({code:"${code}",isUsStock:${code==='QQQM'}},[])`),expected=code==='QQQM'?expectedUs:expectedCn;
   assert.equal(rows.at(-1)?.[0],expected,`${code} cold cache is stale at ${now.toISOString()}; expected completed close ${expected}`);
-  if(code==='QQQM')assert(rows.every(row=>row[2]===null));
-  else {
+  if(code==='QQQM') {
+    assert(rows.every(row=>row[2]===null));
+    assert.equal(run('readIopvArchive({code:"QQQM",isUsStock:true}).length'),0);
+  } else {
+    // A fresh closing-price cache alone is insufficient: its real collected IOPV must be archived too.
+    const archived=JSON.parse(run(`JSON.stringify(getArchivedCloseIopv({code:"${code}"},"${expected}"))`));
+    assert(archived,`${code} missing collected closing IOPV archive for ${expected}`);
+    assert.equal(archived[1],rows.at(-1)[1],`${code} archived price disagrees with completed close`);
+    assert(Number.isFinite(archived[2])&&archived[2]>0,`${code} invalid collected IOPV`);
     // QDII overseas NAV can be published at T+2 China business days. Never demand undisclosed values.
     const cutoff=new Date(cnDate+'T12:00:00Z');let days=0;
     while(days<2){cutoff.setUTCDate(cutoff.getUTCDate()-1);if(run(`isChinaTradingDate("${cutoff.toISOString().slice(0,10)}")`))days++;}
