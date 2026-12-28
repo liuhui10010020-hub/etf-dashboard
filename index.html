@@ -242,9 +242,9 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
   }
 })();
 </script>
-<script src="quote-integrity.js?v=20261228-morning1"></script>
-<script src="history-integrity.js?v=20261228-morning1"></script>
-<script src="extended-quotes.js?v=20261228-morning1"></script>
+<script src="quote-integrity.js?v=20261228-close1"></script>
+<script src="history-integrity.js?v=20261228-close1"></script>
+<script src="extended-quotes.js?v=20261228-close1"></script>
 <script>
 window.onerror = function(msg, url, line, _col, _err) { console.error("Global JS Error:", msg, "at line", line); };
 /* global STATIC_HIST_DATA, echarts */
@@ -340,7 +340,7 @@ const fmt = (n,d=3)=> (n === null || typeof n === 'undefined' || isNaN(n))?'--':
 const fmtInt = n=> (n === null || typeof n === 'undefined' || isNaN(n))?'--':Math.round(n).toLocaleString('zh-CN');
 const pct = n=> (n === null || typeof n === 'undefined' || isNaN(n))?'--':(n*100).toFixed(2)+'%';
 const cls = n=> {
-  if (n === null || typeof n === 'undefined' || isNaN(n)) return '';
+  if (n === null || typeof n === 'undefined' || !Number.isFinite(Number(n))) return 'flat';
   if (Math.abs(n) < 1e-6) return 'flat';
   return n > 0 ? 'up' : 'down';
 };
@@ -549,7 +549,7 @@ function applyLive(p, d, archive = true){
     const prem = price/p.nav - 1;
     const prEl=$(`#pr-${c}`);
     if(prEl) {
-      prEl.textContent=(prem>=0?'+':'')+pct(prem);
+      prEl.textContent=(Math.abs(prem)<1e-6?'':(prem>0?'+':''))+pct(Math.abs(prem)<1e-6?0:prem);
       prEl.className='v ' + (reference ? '' : 'live ') +
         (d.stale || (reference && !p.navIsCloseIopv) ? 'flat' : cls(prem));
       prEl.title = p.navIsLunchIopv ? '午间休市：最近成交价 / 最后实采IOPV − 1（非实时；源未提供独立估值时点）' : (d.stale ? (p.navIsHaltIopv

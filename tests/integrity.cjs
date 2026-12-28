@@ -126,8 +126,8 @@ assert.equal((html.match(/src="(?:quote-integrity|history-integrity|extended-quo
 const scriptTags = Array.from(html.matchAll(/(?:quote-integrity|history-integrity|extended-quotes)\.js\?v=([^\"]+)/g), m => m[1]);
 assert.equal(scriptTags.length,3);
 assert.equal(new Set(scriptTags).size,1);
-// This patrol ships 12/28 morning assets; a stale or future version tag must fail loudly.
-assert.equal(scriptTags[0],'20261228-morning1');
+// This patrol ships 12/28 closing assets; a stale or future version tag must fail loudly.
+assert.equal(scriptTags[0],'20261228-close1');
 assert(scriptTags[0].slice(0,8) >= '20261203');
 assert(!html.includes('price:684.000'));
 assert(html.includes("code:'QQQM', secid:'105.QQQM'") && !html.includes("code:'QQQ', secid:'105.QQQ'"));
@@ -614,6 +614,10 @@ for (const code of ['QQQ','159941']) {
   assert.equal(run(`combineHistory({code:"${code}"},[["2026-11-25",1]],now).length`),0);
 }
 assert.equal(run('cls(0)'),'flat');
+for (const expression of ['null', 'undefined', 'NaN', 'Infinity', '-Infinity']) {
+  assert.equal(run(`cls(${expression})`), 'flat', expression+' must be neutral');
+}
+assert(html.includes("prEl.textContent=(Math.abs(prem)<1e-6?'':(prem>0?'+':''))+pct(Math.abs(prem)<1e-6?0:prem);"));
 assert.equal(run('isUsTradingDate("2026-11-26")'),false);
 assert.equal(run('getSessionCloseMinutes(us,"2026-11-27")'),780);
 assert.equal(run('getExpectedUsCloseDate(new Date("2026-11-27T17:59:59Z"))'),'2026-11-25');
