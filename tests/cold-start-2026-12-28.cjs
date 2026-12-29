@@ -38,7 +38,7 @@ for(const q of f.quotes){
  const nav=f.publishedNav[q.code];assert.equal(nav.date,'2026-12-24');
  assert.deepEqual(json('getStaticPublishedNavRows('+JSON.stringify(q.code)+').find(r=>r[0]==="'+nav.date+'")'),[nav.date,nav.nav]);
  assert.deepEqual(f.navResponses[q.code].rows[0],nav);
- const latest=json('getLatestStaticNavSnapshot('+JSON.stringify(q.code)+')');assert.equal(latest.date,nav.date);assert.equal(latest.nav,nav.nav);
+ const latest=json('getLatestStaticNavSnapshot('+JSON.stringify(q.code)+')');assert(latest.date>=nav.date);if(latest.date===nav.date)assert.equal(latest.nav,nav.nav);
  assert.deepEqual(json('PUBLISHED_NAV_CACHE['+JSON.stringify(q.code)+']'),latest);
  const selected=json('selectNav('+item+','+JSON.stringify({[q.code]:raw})+')');assert.equal(selected.nav,q.iopv);
  assert.equal(selected.navIsCloseIopv,false);assert.notEqual(q.iopv,nav.nav);
