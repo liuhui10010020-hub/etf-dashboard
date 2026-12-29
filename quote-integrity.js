@@ -16,20 +16,25 @@ const US_MARKET_HOLIDAYS = new Set([
   '2028-07-04','2028-09-04','2028-11-23','2028-12-25'
 ]);
 const US_EARLY_CLOSE_DATES = new Set(['2026-11-27','2026-12-24','2027-11-26','2028-07-03','2028-11-24']);
-// A-share closures for 2026: SSE annual notice (published 2025-12-22) and the CIIS trading calendar.
+// SSE/SZSE official 2027 closures checked on 2026-12-29; retain the verified 2026 table.
+// https://www.sse.com.cn/disclosure/dealinstruc/closed/c/c_20261224_10842072.shtml
+// http://www.szse.cn/English/services/trading/calendar/t20261225_624563.html
 // Weekend-adjusted "make-up" workdays are never exchange trading days, so weekday exclusion comes first.
 // http://www.ciis.com.hk/hongkong/sc/aboutus/transactioncalendar/index.shtml
 const CN_MARKET_HOLIDAYS = new Set([
   '2026-01-01','2026-01-02','2026-02-16','2026-02-17','2026-02-18','2026-02-19',
   '2026-02-20','2026-02-23','2026-04-06','2026-05-01','2026-05-04','2026-05-05',
-  '2026-06-19','2026-09-25','2026-10-01','2026-10-02','2026-10-05','2026-10-06','2026-10-07'
+  '2026-06-19','2026-09-25','2026-10-01','2026-10-02','2026-10-05','2026-10-06','2026-10-07',
+  '2027-01-01','2027-02-05','2027-02-08','2027-02-09','2027-02-10','2027-02-11','2027-02-12',
+  '2027-04-05','2027-05-03','2027-05-04','2027-05-05','2027-06-09','2027-09-15',
+  '2027-10-01','2027-10-04','2027-10-05','2027-10-06','2027-10-07'
 ]);
 function isChinaTradingDate(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return false;
   const day = new Date(date + 'T12:00:00Z').getUTCDay();
   if (!(day >= 1 && day <= 5)) return false;
-  // Only 2026 is enumerated; other years fall back to weekday-only and need an annual refresh.
-  if (!date.startsWith('2026-')) return true;
+  // Never treat a not-yet-covered future year as known-open. Earlier historical rows retain legacy compatibility.
+  if (date.slice(0,4) > '2027') return false;
   return !CN_MARKET_HOLIDAYS.has(date);
 }
 function isUsTradingDate(date) {

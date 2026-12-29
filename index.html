@@ -242,9 +242,9 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
   }
 })();
 </script>
-<script src="quote-integrity.js?v=20261229-morning1"></script>
-<script src="history-integrity.js?v=20261229-morning1"></script>
-<script src="extended-quotes.js?v=20261229-morning1"></script>
+<script src="quote-integrity.js?v=20261229-close1"></script>
+<script src="history-integrity.js?v=20261229-close1"></script>
+<script src="extended-quotes.js?v=20261229-close1"></script>
 <script>
 window.onerror = function(msg, url, line, _col, _err) { console.error("Global JS Error:", msg, "at line", line); };
 /* global STATIC_HIST_DATA, echarts */
@@ -617,18 +617,18 @@ function applyLive(p, d, archive = true){
     p.trades.forEach(t=>{
       const el=$(`#tpnl-${c}-${t.date}`);
       const tpnl = tradeProfit(t, price) / t.amt;
-      el.innerHTML=`<span class="${cls(tpnl)}">${(tpnl>=0?'+':'')+pct(tpnl)}</span>`;
+      el.innerHTML=`<span class="${d.stale ? 'flat' : cls(tpnl)}">${(tpnl>=0?'+':'')+pct(tpnl)}</span>`;
 
       const elAmt=$(`#tamt-${c}-${t.date}`);
       const tAmtPnl = tradeProfit(t, price);
-      elAmt.innerHTML=`<span class="${cls(tAmtPnl)}">${tAmtPnl>=0?'+':'-'}¥${fmtInt(Math.abs(tAmtPnl))}</span>`;
+      elAmt.innerHTML=`<span class="${d.stale ? 'flat' : cls(tAmtPnl)}">${tAmtPnl>=0?'+':'-'}¥${fmtInt(Math.abs(tAmtPnl))}</span>`;
     });
 
     const avgBuyPrem = weightedBuyPremium(p.trades) / 100;
     $(`#avgprem-${c}`).textContent=(avgBuyPrem*100).toFixed(2)+'%';
     $(`#avgprem-${c}`).className='num '+cls(avgBuyPrem);
-    $(`#avgpnl-${c}`).innerHTML=`<span class="${cls(vsCost)}">${(vsCost>=0?'+':'')+pct(vsCost)}</span>`;
-    $(`#avgpamt-${c}`).innerHTML=`<span class="${cls(vsCost)}">${pnlAmt>=0?'+':'-'}¥${fmtInt(Math.abs(pnlAmt))}</span>`;
+    $(`#avgpnl-${c}`).innerHTML=`<span class="${d.stale ? 'flat' : cls(vsCost)}">${(vsCost>=0?'+':'')+pct(vsCost)}</span>`;
+    $(`#avgpamt-${c}`).innerHTML=`<span class="${d.stale ? 'flat' : cls(vsCost)}">${pnlAmt>=0?'+':'-'}¥${fmtInt(Math.abs(pnlAmt))}</span>`;
   }
 }
 
@@ -837,7 +837,13 @@ function fetchAll(){
       const txQuote = createQuoteCandidate(p, txRaw, 'tencent');
       // Show a validated quote immediately; an unavailable second source must not delay it.
       try {
-        if (txQuote && txQuote.valid) applyLive(p, txQuote, false);
+        if (txQuote && txQuote.valid) {
+          applyLive(p, txQuote, false);
+          // Persist this actual Tencent sample now. The optional second provider may stall;
+          // both archive helpers independently reject stale, halted and mismatched-time data.
+          recordCompletedClose(p, txQuote);
+          recordIopv(p, txQuote);
+        }
       } catch(error) { console.error('Immediate quote render failed:',p.code,error); }
       emJsonp(p.secid, FIELDS, data => {
         try {

@@ -126,8 +126,8 @@ assert.equal((html.match(/src="(?:quote-integrity|history-integrity|extended-quo
 const scriptTags = Array.from(html.matchAll(/(?:quote-integrity|history-integrity|extended-quotes)\.js\?v=([^\"]+)/g), m => m[1]);
 assert.equal(scriptTags.length,3);
 assert.equal(new Set(scriptTags).size,1);
-// This patrol ships 12/29 morning assets; a stale or future version tag must fail loudly.
-assert.equal(scriptTags[0],'20261229-morning1');
+// This patrol ships 12/29 closing assets; a stale or future version tag must fail loudly.
+assert.equal(scriptTags[0],'20261229-close1');
 assert(scriptTags[0].slice(0,8) >= '20261203');
 assert(!html.includes('price:684.000'));
 assert(html.includes("code:'QQQM', secid:'105.QQQM'") && !html.includes("code:'QQQ', secid:'105.QQQ'"));
@@ -737,7 +737,7 @@ for (const d of cnHolidays) {
   assert.equal(run(`sanitizeHistory({code:"513390",isUsStock:false},[["${d}",2.3]],new Date("2026-11-30T07:10:00Z")).length`),0,`${d} must not enter A-share history`);
 }
 for (const d of ['2026-10-08','2026-11-27','2026-11-30']) assert.equal(run(`isChinaTradingDate("${d}")`),true,`${d} trades`);
-assert.equal(run('isChinaTradingDate("2027-01-04")'),true); // outside the enumerated 2026 table: weekday fallback
+assert.equal(run('isChinaTradingDate("2027-01-04")'),true); // verified first trading day after New Year
 for (const d of ['2026-11-28','2026-11-29','2026-10-03']) assert.equal(run(`isChinaTradingDate("${d}")`),false,`${d} weekend`);
 assert.equal(run('isChinaTradingDate("")'),false);
 assert.equal(run('isChinaTradingDate("2026-13-01")'),false);
