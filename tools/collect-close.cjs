@@ -27,11 +27,12 @@ for(const code of targets.filter(c=>c!=='QQQM')){
  const symbol=(code==='513390'?'sh':'sz')+code;
  const a=sinaRaw.match(new RegExp('hq_str_'+symbol+'="([^"]+)"'))[1].split(',');
  sinaCrossChecks[code]={date:a[30],open:Number(a[1]),previousClose:Number(a[2]),close:Number(a[3]),high:Number(a[4]),low:Number(a[5])};
- const dailyUrl='https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param='+symbol+',day,,,5,qfq';
+ const dailyUrl='https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param='+symbol+',day,,,5,';
  try {
   const daily=JSON.parse(fetchText(dailyUrl).toString()).data[symbol];
-  const rows=daily.day||daily.qfqday;
-  if(!rows?.length)throw Error('No daily rows');
+  // Compare raw exchange prices only; adjusted bars are not actual closing prints.
+  const rows=daily.day;
+  if(!rows?.length)throw Error('No unadjusted daily rows');
   tencentDailyCrossChecks[code]=rows.at(-1).slice(0,5).map((v,i)=>i?Number(v):v);
  }catch(e){
   // The independent Sina response remains mandatory; never invent a third-source bar.
@@ -71,5 +72,6 @@ for(const q of quotes.filter(q=>q.code!=='QQQM')){
 const usQuote=quotes.find(q=>q.code==='QQQM');
 if(rawUsQQQM.split('~')[2]!=='QQQM.OQ'||usQuote.quoteTime.slice(0,10)!==run('getExpectedUsCloseDate()')||!(usQuote.volume>0))throw Error('QQQM own completed regular close required');
 if(qqqmHistoryAudit.symbol!=='QQQM'||qqqmHistoryAudit.currency!=='USD'||qqqmHistoryAudit.date!==usQuote.quoteTime.slice(0,10)||Math.abs(qqqmHistoryAudit.close-usQuote.price)>=0.005)throw Error('QQQM history cross-check mismatch');
-fs.writeFileSync(path.join(__dirname,'../tests/fixtures/close-'+date+'.json'),JSON.stringify(output,null,2)+'\n');
+// Raw evidence is append-only: an accidental second patrol must not overwrite a recorded response.
+fs.writeFileSync(path.join(__dirname,'../tests/fixtures/close-'+date+'.json'),JSON.stringify(output,null,2)+'\n',{flag:'wx'});
 console.log(JSON.stringify({auditTime,quotes,publishedNav,navResponses,qqqmHistoryAudit},null,2));

@@ -41,8 +41,10 @@ function collect(options={}) {
     }
     if(url.includes('/fqkline/')) {
       if(!options.dailyAvailable)throw Error('HTTP 501');
+      assert(new URL(url).searchParams.get('param').endsWith(',day,,,5,'),'raw daily request must not use adjusted prices');
       const symbol=new URL(url).searchParams.get('param').split(',')[0],q=fixture.quotes.find(q=>symbol.endsWith(q.code));
-      return Buffer.from(JSON.stringify({data:{[symbol]:{day:[[q.quoteTime.slice(0,10),q.open,q.price,q.high,q.low]]}}}));
+      const key=options.adjustedOnly?'qfqday':'day';
+      return Buffer.from(JSON.stringify({data:{[symbol]:{[key]:[[q.quoteTime.slice(0,10),q.open,q.price,q.high,q.low]]}}}));
     }
     if(url.includes('/f10/lsjz')) {
       const code=new URL(url).searchParams.get('fundCode');
@@ -54,7 +56,11 @@ function collect(options={}) {
     }
     throw Error('Unexpected URL: '+url);
   };
-  const fakeFs={...fs,writeFileSync:(_target,value)=>{saved=JSON.parse(value);}};
+  const fakeFs={...fs,writeFileSync:(_target,value,writeOptions)=>{
+    assert.equal(writeOptions?.flag,'wx','captured responses must never be overwritten');
+    if(options.fixtureExists)throw Object.assign(Error('Existing captured response'),{code:'EEXIST'});
+    saved=JSON.parse(value);
+  }};
   const ctx={Date:AuditDate,Intl,Map,Set,Buffer,TextDecoder:class {decode(b){return b.toString('utf8');}},
     console:{log(){}},__dirname:path.join(root,'tools'),
     require:name=>name==='node:fs'?fakeFs:name==='node:child_process'?{execFileSync:fetch}:name==='./qqqm-audit.cjs'?require('../tools/qqqm-audit.cjs'):require(name)};
@@ -76,6 +82,12 @@ assert.equal(degraded.qqqmHistoryAudit.close,260.22);
 assert.match(degraded.qqqmHistoryAudit.yahooError,/429/);
 const healthy=collect({dailyAvailable:true});
 for(const code of fixture.fixedTargets.filter(c=>c!=='QQQM'))assert(Array.isArray(healthy.tencentDailyCrossChecks[code]));
+const adjusted=collect({dailyAvailable:true,adjustedOnly:true});
+for(const code of fixture.fixedTargets.filter(c=>c!=='QQQM')) {
+  assert.equal(adjusted.tencentDailyCrossChecks[code].status,'unavailable');
+  assert.match(adjusted.tencentDailyCrossChecks[code].error,/No unadjusted daily rows/);
+}
+assert.throws(()=>collect({fixtureExists:true}),{code:'EEXIST'});
 assert.throws(()=>collect({noSina:true}),/independent quote provider unavailable/);
 assert.throws(()=>collect({badOpen:true}),/OHLC mismatch 513390 open/);
 assert.throws(()=>collect({intraday:true}),/Date mismatch 513390/);
