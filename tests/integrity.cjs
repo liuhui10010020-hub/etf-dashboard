@@ -121,13 +121,13 @@ assert.equal((2.38*202100+1.958*74500-650099).toFixed(0),'-23230');
 assert.equal(run('weightedBuyPremium([{amt:150000,prem:9.81},{amt:49500,prem:9.97},{amt:100000,prem:10.47},{amt:100000,prem:9.38},{amt:100000,prem:9.59}]).toFixed(2)'), '9.83');
 assert(html.includes("opEl.textContent = openMissing ? '--'"));
 assert(html.includes('typeof getExtendedSnapshot'));
-assert.equal((html.match(/src="(?:quote-integrity|history-integrity|extended-quotes)\.js\?v=2026\d{4}-[a-z0-9]+"/g)||[]).length,3);
+assert.equal((html.match(/src="(?:quote-integrity|history-integrity|extended-quotes)\.js\?v=\d{8}-[a-z0-9]+"/g)||[]).length,3);
 // Cache-busting tags must agree, without freezing a prior patrol date into the tests.
 const scriptTags = Array.from(html.matchAll(/(?:quote-integrity|history-integrity|extended-quotes)\.js\?v=([^\"]+)/g), m => m[1]);
 assert.equal(scriptTags.length,3);
 assert.equal(new Set(scriptTags).size,1);
-// This patrol ships 12/31 closing assets; a stale or future version tag must fail loudly.
-assert.equal(scriptTags[0],'20261231-close1');
+// This patrol ships 2027-01-01 morning assets; a stale or future version tag must fail loudly.
+assert.equal(scriptTags[0],'20270101-morning1');
 assert(scriptTags[0].slice(0,8) >= '20261203');
 assert(!html.includes('price:684.000'));
 assert(html.includes("code:'QQQM', secid:'105.QQQM'") && !html.includes("code:'QQQ', secid:'105.QQQ'"));
@@ -227,12 +227,13 @@ for (const [code,price,iopv,nav18] of [
   assert.equal(sample[2],iopv);
 }
 // Non-tradable reference prices must not be archived as a live IOPV premium.
-const liveStamp = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date());
+const liveStamp = '2026-11-19 15:15:00';
+const liveNow = 'new Date("2026-11-19T07:15:00Z")';
 for (const flag of ['suspended','noTrades','missingPrice']) {
-  run(`recordIopv({code:'159655',nav:1.7778,navIsLatest:true,navFallbackDate:'${liveStamp}'},{f43:1.944,quoteTime:'${liveStamp}',${flag}:true})`);
+  run(`recordIopv({code:'159655',nav:1.7778,navIsLatest:true,navFallbackDate:'${liveStamp}'},{f43:1.944,quoteTime:'${liveStamp}',${flag}:true},${liveNow})`);
   assert.equal(storage.size,0);
 }
-run(`recordIopv({code:'159655',nav:1.6804,navIsLatest:false,navIsCloseIopv:true,navFallbackDate:'${liveStamp}'},{f43:1.845,quoteTime:'${liveStamp}'})`);
+run(`recordIopv({code:'159655',nav:1.6804,navIsLatest:false,navIsCloseIopv:true,navFallbackDate:'${liveStamp}'},{f43:1.845,quoteTime:'${liveStamp}'},${liveNow})`);
 assert.equal(storage.has('etf-iopv-v1-159655'),true);
 assert.equal(JSON.parse(storage.get('etf-iopv-v1-159655')).at(-1)[2],1.6804);
 storage.clear();

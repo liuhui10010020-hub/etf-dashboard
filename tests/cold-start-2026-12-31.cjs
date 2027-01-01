@@ -35,7 +35,11 @@ for(const q of f.quotes){
  assert.deepEqual(json('PUBLISHED_NAV_CACHE['+JSON.stringify(q.code)+']'),latest);
  const previous=close.quotes.find(p=>p.code===q.code);assert.equal(rows.at(-1)[1],previous.price);assert.equal(q.previousClose,previous.price);
  const archived=json('getArchivedCloseIopv('+item+',"2026-12-30")');assert.deepEqual(archived.slice(0,3),[previous.quoteTime,previous.price,previous.iopv]);assert.equal(run('getArchivedCloseIopv('+item+',"2026-12-31")'),null);
- const refs=json('buildHistoricalReferenceRows('+JSON.stringify(rows)+',getStaticPublishedNavRows('+JSON.stringify(q.code)+'),'+item+')');assert(Math.abs(refs.at(-1)[2]-(previous.price/nav.nav-1)*100)<1e-9);
+ const navRows=json('getStaticPublishedNavRows('+JSON.stringify(q.code)+')');
+ // A later disclosure may refine the ex-post curve; the recorded morning NAV still replays unchanged.
+ const replayRefs=json('buildHistoricalReferenceRows('+JSON.stringify(rows)+','+JSON.stringify(navRows.filter(r=>r[0]<=nav.date))+','+item+')');assert(Math.abs(replayRefs.at(-1)[2]-(previous.price/nav.nav-1)*100)<1e-9);
+ const valuationNav=navRows.filter(r=>r[0]<=rows.at(-1)[0]).at(-1);
+ const refs=json('buildHistoricalReferenceRows('+JSON.stringify(rows)+',getStaticPublishedNavRows('+JSON.stringify(q.code)+'),'+item+')');assert(Math.abs(refs.at(-1)[2]-(previous.price/valuationNav[1]-1)*100)<1e-9);
  const selected=json('selectNav('+item+','+JSON.stringify({[q.code]:raw})+')');assert.equal(selected.nav,q.iopv);assert.equal(selected.navIsCloseIopv,false);assert.notEqual(q.iopv,nav.nav);
  if(q.status==='S'){
   assert.equal(cand.suspended,true);assert.equal(cand.noTrades,true);assert.equal(cand.stale,true);for(const key of ['f46','f44','f45'])assert.equal(run('fmtMetric('+JSON.stringify(cand[key])+',3)'),'--');
