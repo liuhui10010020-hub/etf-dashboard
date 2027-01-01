@@ -24,7 +24,7 @@ function combineHistory(item, rows, now = new Date()) {
     '159501': [['2026-11-05',2.132],['2026-11-06',2.069],['2026-11-09',2.055],['2026-11-10',2.110],['2026-11-11',2.123],['2026-11-12',2.107],['2026-11-13',2.107],['2026-11-16',2.070],['2026-11-17',2.047],['2026-11-18',2.048],['2026-11-19',2.056],['2026-11-20',1.966],['2026-11-23',1.939],['2026-11-24',2.013],['2026-11-25',1.939],['2026-11-26',1.964],['2026-11-27',2.019],['2026-11-30',2.041],['2026-12-01',2.029],['2026-12-02',2.036],['2026-12-03',2.049],['2026-12-04',2.019],['2026-12-07',1.996],['2026-12-08',2.011],['2026-12-09',1.985],['2026-12-10',1.986],['2026-12-11',1.934],['2026-12-14',1.968],['2026-12-15',1.960],['2026-12-16',1.950],['2026-12-17',1.981],['2026-12-18',2.005],['2026-12-21',2.063],['2026-12-22',2.055],['2026-12-23',2.045],['2026-12-24',2.080],['2026-12-25',2.085],['2026-12-28',2.047],['2026-12-29',2.066],['2026-12-30',2.051],['2026-12-31',2.025]],
     // QQQM own regular closes only; 12/31 16:00:01 ET verified from Tencent raw usQQQM on 2027-01-01; no proxy or extended price.
     'QQQM': [['2026-11-17',270.42],['2026-11-18',271.58],['2026-11-19',265.64],['2026-11-20',251.23],['2026-11-23',267.97],['2026-11-24',262.78],['2026-11-25',261.05],['2026-11-27',268.05],['2026-11-30',270.85],['2026-12-01',275.85],['2026-12-02',274.35],['2026-12-03',276.83],['2026-12-04',269.52],['2026-12-07',265.27],['2026-12-08',267.53],['2026-12-09',269.17],['2026-12-10',260.51],['2026-12-11',263.72],['2026-12-14',260.22],['2026-12-15',257.95],['2026-12-16',263.01],['2026-12-17',274.84],['2026-12-18',279.05],['2026-12-21',279.21],['2026-12-22',275.61],['2026-12-23',278.89],['2026-12-24',280.38],['2026-12-28',279.49],['2026-12-29',277.83],['2026-12-30',275.75],['2026-12-31',272.84]]
-  }; // A-share closes through 2026-12-31 (Tencent/Sina OHLC matched), QQQM own regular closes through 12/31 (Tencent usQQQM 16:00:01 ET captured 2027-01-01; Yahoo unavailable, no proxy). Not IOPV or extended-session prices.
+  }; // A-share closes through 2026-12-31 (Tencent/Sina OHLC matched), QQQM own raw closes through 12/31 (Yahoo quote.close independently verified on 2027-01-01; Tencent usQQQM regular closes supplement, no proxy). Not IOPV or extended-session prices.
   const map = new Map(sanitizeHistory(item, getStaticHistory(item), now).map(r => [r[0], r]));
   const mergeRow = row => {
     const old = map.get(row[0]);
@@ -213,7 +213,7 @@ async function loadHistoryAndRender(item) {
   const priceSource = item.hasSampledClose ? '已核验收盘缓存 / 行情实采' : '已核验收盘缓存';
   const navDate = officialNavRows.length ? officialNavRows.at(-1)[0] : '';
   const lastCloseDate = rows.length ? rows.at(-1)[0] : '暂无已完成收盘';
-  item.historySource = isUsEtf(item) ? `QQQM自身历史缓存（腾讯常规收盘补齐截至${lastCloseDate}） / ` + priceSource : priceSource +
+  item.historySource = isUsEtf(item) ? `QQQM自身历史缓存（Yahoo未复权核验2026-12-31 / 腾讯常规收盘补齐截至${lastCloseDate}） / ` + priceSource : priceSource +
     (navDate ? ` / 东财已公布净值截至${navDate}（未披露日沿用参考）` : ' / 历史参考溢价缓存');
   renderChart(item, rows);
 }

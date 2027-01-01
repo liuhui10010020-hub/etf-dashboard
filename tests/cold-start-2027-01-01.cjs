@@ -37,9 +37,9 @@ for(const q of f.quotes){
  const selected=json('selectNav('+item+','+JSON.stringify({[q.code]:raw})+')');assert.equal(selected.nav,nav.nav);assert.equal(selected.navIsLatest,false);assert.equal(selected.navIsCloseIopv,false);assert.equal(selected.navIsHaltIopv,false);
  assert.equal(cand.stale,true);
  // Candidates retain the source session's OHLC; the actual rendering gate must hide it.
- ctx.d=cand;run(html.match(/  const openMissing = [^\n]+\n  const rangeMissing = [^\n]+/)[0].replace(/const /g,'var '));
+ ctx.d=cand;ctx.p={code:q.code,isUsStock:us};run(html.match(/  const ohlcUnavailable = [^\n]+\n  const openMissing = [^\n]+\n  const rangeMissing = [^\n]+/)[0].replace(/const /g,'var '));
  assert.equal(run('openMissing'),true);assert.equal(run('rangeMissing'),true);
- assert.match(html,/opEl\.textContent = openMissing \? '--'/);assert.match(html,/hlEl\.textContent = d\.stale \? '-- \/ --'/);
+ assert.match(html,/opEl\.textContent = openMissing \? '--'/);assert.match(html,/hlEl\.textContent = ohlcUnavailable \? '-- \/ --'/);
  assert.equal(run('recordCompletedClose('+item+','+JSON.stringify(cand)+')'),false);assert.deepEqual(json('readIopvArchive('+item+')'),before);
 }
 assert.equal(run('cls(-1)'),'down');assert.equal(run('cls(0)'),'flat');assert.equal(run('cls(1)'),'up');
